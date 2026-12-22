@@ -4,10 +4,9 @@ Observability, management and replay dashboard for
 [Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0`, built with
 React 19, Vite and TypeScript. **TypeScript strict mode, zero `any`.**
 
-It shows live delivery metrics and recent events, manages webhook endpoints and
-their signing secrets, sends test events and verifies signatures, all through a
-demo cookie session. The Events and Dead Letter Queue pages are still
-placeholders.
+It shows live delivery metrics, manages webhook endpoints and their signing
+secrets, follows every event and its delivery attempts, replays what failed,
+sends test events and verifies signatures, all through a demo cookie session.
 
 ## Requirements
 
@@ -42,8 +41,9 @@ Signing out stops automatic renewal in that tab only: another open tab can
 start a session again, and so does a reload. Nothing about the session is kept
 in browser storage.
 
-The header polls `GET /health` every 15 seconds. With **Live** on, events are
-refreshed every 5 seconds and metrics every 10, only while the tab is visible.
+The header polls `GET /health` every 15 seconds. With **Live** on, events and
+dead letters are refreshed every 5 seconds and metrics every 10, only while the
+tab is visible. The event list refreshes on its first page only.
 
 ## Endpoints
 
@@ -55,6 +55,18 @@ A `whsec_...` secret is shown **once**, when an endpoint is created or rotated.
 It is held by the open dialog only: it never enters the query cache or browser
 storage. Leaving is guarded from the moment it is requested. Signing out while
 that request is still running loses the secret, and rotating issues a new one.
+
+## Events and replay
+
+- **Events** lists what was received, filtered by status, type, endpoint and
+  time; filters are kept in the URL. Each event shows its payload, the status of
+  every delivery and the timeline of attempts.
+- **DLQ** lists dead-lettered deliveries, replays one or a filtered batch of up
+  to 500, and says how many were queued, skipped or remain.
+
+Replays are limited to 10 per minute for the whole tenant, so demo visitors
+share them. A batch that fails midway may already have reset some deliveries,
+which are then sent about a minute later.
 
 ## Playground
 

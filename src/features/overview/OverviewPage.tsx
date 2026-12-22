@@ -5,6 +5,7 @@ import { PROTECTED_KEY, useCanQuery } from '../../core/query/api-context';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { Button } from '../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { LiveToggle } from '../../shared/ui/LiveToggle';
 import { RequireSession } from '../../shared/ui/RequireSession';
 import { KpiCards } from './KpiCards';
 import { useMetrics, useRecentEvents } from './queries';
@@ -95,16 +96,7 @@ export function OverviewPage() {
         <h1 className="mr-auto text-2xl font-semibold tracking-tight">
           Overview
         </h1>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={live}
-            onChange={(event) => {
-              setLive(event.target.checked);
-            }}
-          />
-          Live
-        </label>
+        <LiveToggle live={live} onChange={setLive} />
         <Button
           disabled={!canQuery}
           onClick={() =>

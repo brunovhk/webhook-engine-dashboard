@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { unwrap } from '../../core/http/api-error';
+import { polling } from '../../core/query/polling';
 import {
   PROTECTED_KEY,
   useApi,
@@ -10,13 +11,6 @@ import { toQuery, type TimeWindow } from './time-window';
 export const METRICS_INTERVAL_MS = 10_000;
 export const EVENTS_INTERVAL_MS = 5000;
 export const RECENT_EVENTS_LIMIT = 5;
-
-// TanStack Query already stops interval polling while the tab is hidden.
-const polling = (live: boolean, intervalMs: number) => ({
-  refetchInterval: live ? intervalMs : (false as const),
-  refetchOnWindowFocus: live,
-  refetchOnReconnect: live,
-});
 
 export function useMetrics(window: TimeWindow, live: boolean) {
   const { client } = useApi();

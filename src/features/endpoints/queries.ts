@@ -41,6 +41,22 @@ export function useEndpoints(page: number) {
   });
 }
 
+/** Enough endpoints to fill a filter. */
+export function useEndpointOptions() {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: [...ENDPOINTS, 'list', 'options'],
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.GET('/endpoints', {
+          params: { query: { limit: 100 } },
+          signal,
+        }),
+      ),
+    staleTime: 60_000,
+  });
+}
+
 export function useEndpoint(id: string, { fresh = false } = {}) {
   const { client } = useApi();
   return useQuery({

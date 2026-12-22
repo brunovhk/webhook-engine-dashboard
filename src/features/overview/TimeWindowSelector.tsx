@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
+import { toLocalInput } from '../../shared/lib/dates';
 import { Button } from '../../shared/ui/Button';
 import {
   customRangeSchema,
@@ -13,13 +14,6 @@ import {
 type Range = z.infer<typeof customRangeSchema>;
 
 const PRESET_KEYS: readonly Preset[] = ['1h', '24h', '7d'];
-
-/** The `datetime-local` form of an ISO string, in the viewer's time zone. */
-function toLocalInput(iso: string): string {
-  const date = new Date(iso);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
 
 interface Props {
   value: TimeWindow;

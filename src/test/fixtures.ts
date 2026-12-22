@@ -84,3 +84,53 @@ export const eventList: Schemas['EventListResponseDto'] = {
   ],
   meta: { page: 1, limit: 5, total: 1, totalPages: 1 },
 };
+
+const [listed] = eventList.data;
+if (!listed) throw new Error('The event list fixture is empty');
+
+export const failedEvent: Schemas['EventListItemDto'] = {
+  ...listed,
+  idempotencyKey: 'order-1042',
+  deliveries: [
+    { endpointId: endpoint.id, status: 'DEAD_LETTERED', attemptCount: 5 },
+    { endpointId: protectedEndpoint.id, status: 'SUCCESS', attemptCount: 1 },
+  ],
+};
+
+export const attempt: Schemas['EventAttemptDto'] = {
+  attemptNumber: 1,
+  status: 'FAILED',
+  httpStatusCode: 500,
+  latencyMs: 84,
+  responseBodySnippet: '<script>alert(1)</script>',
+  errorMessage: 'HTTP 500',
+  startedAt: '2026-01-15T11:00:01.000Z',
+  completedAt: '2026-01-15T11:00:02.000Z',
+  endpointId: endpoint.id,
+  endpointUrl: endpoint.url,
+};
+
+export const attempts: Schemas['EventAttemptsResponseDto'] = {
+  event: {
+    id: failedEvent.id,
+    eventType: failedEvent.eventType,
+    status: failedEvent.status,
+    payload: failedEvent.payload,
+    idempotencyKey: failedEvent.idempotencyKey,
+    createdAt: failedEvent.createdAt,
+  },
+  attempts: [attempt],
+  meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+};
+
+export const deadLetter: Schemas['DeadLetterDto'] = {
+  deliveryId: '9d0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d33',
+  eventId: failedEvent.id,
+  eventType: failedEvent.eventType,
+  endpointId: endpoint.id,
+  endpointUrl: endpoint.url,
+  attemptCount: 5,
+  failureReason: 'HTTP 500',
+  deadLetteredAt: '2026-01-15T11:05:00.000Z',
+  lastAttempt: attempt,
+};

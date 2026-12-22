@@ -32,12 +32,28 @@ const probes = [
     '/endpoints/:id',
   ],
   ['create', `/endpoints/new`, 'Create endpoint', null, 'post', '/endpoints'],
+  [
+    'batch replay',
+    '/dlq',
+    'Replay matching',
+    'Batch replay',
+    'post',
+    '/dlq/replay',
+  ],
 ] as const;
 
 it.each(probes)(
   'sends %s once for two quick clicks',
   async (_n, path, button, opener, method, route) => {
     fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/dlq`, () =>
+        HttpResponse.json({
+          data: [],
+          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        }),
+      ),
+    );
     let count = 0;
     server.use(
       http[method](`${API}${route}`, async () => {

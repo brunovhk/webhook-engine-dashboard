@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { components } from '../../core/api/schema.gen';
 import { EventStatusBadge } from '../../shared/ui/EventStatusBadge';
 import { EmptyState } from '../../shared/ui/feedback';
@@ -12,7 +13,12 @@ export function RecentEvents({ events }: { events: readonly Event[] }) {
       {events.map((event) => (
         <li key={event.id} className="flex items-center gap-3 py-2.5">
           <div className="mr-auto min-w-0">
-            <p className="truncate text-sm font-medium">{event.eventType}</p>
+            <Link
+              to={`/events/${event.id}`}
+              className="block truncate text-sm font-medium text-indigo-700 underline"
+            >
+              {event.eventType}
+            </Link>
             <p className="text-xs text-slate-500">
               <time dateTime={event.createdAt}>
                 {new Date(event.createdAt).toLocaleString()}

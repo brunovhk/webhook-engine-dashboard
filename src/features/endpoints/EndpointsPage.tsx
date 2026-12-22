@@ -1,22 +1,18 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { readPage } from '../../shared/lib/page';
 import { useStickyError } from '../../shared/lib/useStickyError';
-import { Button } from '../../shared/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { EmptyPage, Pagination } from '../../shared/ui/Pagination';
 import { RequireSession } from '../../shared/ui/RequireSession';
 import { ActiveBadge, ReadOnlyBadge } from './EndpointStatus';
 import { formatRateLimit } from './format';
 import { useEndpoints } from './queries';
 
-const MAX_PAGE = 1_000_000;
 const COLUMNS = ['URL', 'Event types', 'Status', 'Timeout', 'Rate limit'];
 
 function EndpointTable() {
   const [params, setParams] = useSearchParams();
-  const requested = Number(params.get('page'));
-  // The backend rejects pages beyond its own maximum.
-  const isPage =
-    Number.isInteger(requested) && requested > 0 && requested <= MAX_PAGE;
-  const page = isPage ? requested : 1;
+  const page = readPage(params);
   const query = useEndpoints(page);
   const error = useStickyError(query);
   const { data } = query;
@@ -39,26 +35,13 @@ function EndpointTable() {
         </div>
       )}
       {data?.data.length === 0 && (
-        <>
-          <EmptyState
-            message={
-              data.meta.total === 0
-                ? 'No endpoints yet.'
-                : 'There are no endpoints on this page.'
-            }
-          />
-          {data.meta.total > 0 && (
-            <div className="text-center">
-              <Button
-                onClick={() => {
-                  goTo(1);
-                }}
-              >
-                First page
-              </Button>
-            </div>
-          )}
-        </>
+        <EmptyPage
+          total={data.meta.total}
+          message="No endpoints yet."
+          onFirstPage={() => {
+            goTo(1);
+          }}
+        />
       )}
       {data && data.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -111,28 +94,12 @@ function EndpointTable() {
           </table>
         </div>
       )}
-      {data && data.meta.totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center gap-3">
-          <Button
-            aria-disabled={page <= 1}
-            onClick={() => {
-              if (page > 1) goTo(page - 1);
-            }}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-slate-600">
-            Page {page} of {data.meta.totalPages}
-          </span>
-          <Button
-            aria-disabled={page >= data.meta.totalPages}
-            onClick={() => {
-              if (page < data.meta.totalPages) goTo(page + 1);
-            }}
-          >
-            Next
-          </Button>
-        </nav>
+      {data && (
+        <Pagination
+          page={page}
+          totalPages={data.meta.totalPages}
+          onChange={goTo}
+        />
       )}
     </>
   );
