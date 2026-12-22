@@ -11,6 +11,8 @@ interface EndpointFieldsProps {
   defaultValues: EndpointForm;
   submitLabel: string;
   isPending: boolean;
+  /** Nothing more to submit. */
+  isDone?: boolean;
   error: Error | null;
   onSubmit: (values: EndpointForm) => void;
 }
@@ -20,6 +22,7 @@ export function EndpointFields({
   defaultValues,
   submitLabel,
   isPending,
+  isDone = false,
   error,
   onSubmit,
 }: EndpointFieldsProps) {
@@ -110,7 +113,7 @@ export function EndpointFields({
         </Field>
       </div>
       <FormError error={error} />
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" disabled={isPending || isDone}>
         {isPending ? 'Saving…' : submitLabel}
       </Button>
     </form>

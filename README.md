@@ -53,8 +53,8 @@ seeded endpoints are read-only.
 
 A `whsec_...` secret is shown **once**, when an endpoint is created or rotated.
 It is held by the open dialog only: it never enters the query cache or browser
-storage. If you leave or sign out while that request is still running, the
-secret is lost, and rotating issues a new one.
+storage. Leaving is guarded from the moment it is requested. Signing out while
+that request is still running loses the secret, and rotating issues a new one.
 
 ## Playground
 

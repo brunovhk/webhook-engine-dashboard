@@ -101,6 +101,14 @@ export function useUpdateEndpoint(id: string) {
   });
 }
 
+/** Drops a deleted endpoint, so that going back cannot show it as alive. */
+export function useForgetEndpoint(id: string) {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.removeQueries({ queryKey: detailKey(id) });
+  };
+}
+
 export function useDeleteEndpoint(id: string) {
   const { client } = useApi();
   const queryClient = useQueryClient();

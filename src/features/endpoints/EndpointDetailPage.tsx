@@ -8,7 +8,11 @@ import { RequireSession } from '../../shared/ui/RequireSession';
 import { ActiveBadge, ReadOnlyBadge } from './EndpointStatus';
 import { formatRateLimit } from './format';
 import { LoadEndpoint } from './LoadEndpoint';
-import { useDeleteEndpoint, useRotateSecret } from './queries';
+import {
+  useDeleteEndpoint,
+  useForgetEndpoint,
+  useRotateSecret,
+} from './queries';
 import { RotateDialog } from './RotateDialog';
 import { SecretDialog } from './SecretDialog';
 import { useSecretReveal } from './useSecretReveal';
@@ -55,12 +59,13 @@ function Details({ endpoint }: { endpoint: Endpoint }) {
 function Actions({ endpoint }: { endpoint: Endpoint }) {
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<'rotate' | 'delete' | null>(null);
-  const { secret, reveal, dismiss } = useSecretReveal();
+  const { secret, expectSecret, reveal, dismiss } = useSecretReveal();
   const rotate = useRotateSecret(endpoint.id, (value) => {
     setDialog(null);
     reveal(value);
   });
   const remove = useDeleteEndpoint(endpoint.id);
+  const forget = useForgetEndpoint(endpoint.id);
   const readOnly = endpoint.isProtectedDemo;
 
   // `aria-disabled` keeps the button reachable, with the note explaining why.
@@ -110,7 +115,8 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
           isPending={rotate.isPending}
           error={rotate.error}
           onConfirm={(seconds) => {
-            rotate.mutate(seconds);
+            expectSecret();
+            rotate.mutate(seconds, { onError: dismiss });
           }}
           onCancel={() => {
             setDialog(null);
@@ -120,8 +126,9 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
       {dialog === 'delete' && (
         <Dialog
           title="Delete endpoint?"
+          // A request on its way cannot be called off by closing.
           onClose={() => {
-            setDialog(null);
+            if (!remove.isPending) setDialog(null);
           }}
         >
           <p className="mt-2 text-sm text-slate-600">
@@ -132,6 +139,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button
+              disabled={remove.isPending}
               onClick={() => {
                 setDialog(null);
               }}
@@ -143,7 +151,11 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
               disabled={remove.isPending}
               onClick={() => {
                 remove.mutate(undefined, {
-                  onSuccess: () => void navigate('/endpoints'),
+                  onSuccess: () => {
+                    void Promise.resolve(
+                      navigate('/endpoints', { replace: true }),
+                    ).then(forget);
+                  },
                 });
               }}
             >

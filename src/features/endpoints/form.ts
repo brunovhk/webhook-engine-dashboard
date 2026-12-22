@@ -121,7 +121,11 @@ export function toUpdateBody(
   const rateLimitWindowMs = numberOrNull(values.rateLimitWindowMs);
 
   if (values.url !== endpoint.url) body.url = values.url;
-  if (description !== endpoint.description) body.description = description;
+  // The API also accepts "", which the form cannot tell from no description.
+  const previous = endpoint.description === '' ? null : endpoint.description;
+  if (description !== previous) {
+    body.description = description;
+  }
   if (eventTypes.join() !== endpoint.eventTypes.join()) {
     body.eventTypes = eventTypes;
   }

@@ -9,7 +9,7 @@ import { useSecretReveal } from './useSecretReveal';
 
 function CreateEndpoint() {
   const navigate = useNavigate();
-  const { secret, reveal, dismiss } = useSecretReveal();
+  const { secret, expectSecret, reveal, dismiss } = useSecretReveal();
   const createdId = useRef('');
   const create = useCreateEndpoint((value, id) => {
     createdId.current = id;
@@ -21,11 +21,13 @@ function CreateEndpoint() {
       <EndpointFields
         defaultValues={toFormValues()}
         submitLabel="Create endpoint"
+        isPending={create.isPending}
         // A second submit would create a second endpoint.
-        isPending={create.isPending || create.isSuccess}
+        isDone={create.isSuccess}
         error={create.error}
         onSubmit={(values) => {
-          create.mutate(toCreateBody(values));
+          expectSecret();
+          create.mutate(toCreateBody(values), { onError: dismiss });
         }}
       />
       {secret !== null && (

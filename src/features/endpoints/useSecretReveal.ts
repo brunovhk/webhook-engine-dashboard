@@ -3,13 +3,15 @@ import { useBlocker } from 'react-router-dom';
 
 /**
  * Holds a one-time secret in component state, and nowhere else, until it is
- * dismissed. Navigation is blocked meanwhile, so it cannot be lost by accident.
+ * dismissed. From the request that will bring it until then, leaving is
+ * guarded, so it cannot be lost by accident.
  */
 export function useSecretReveal() {
   const [secret, setSecret] = useState<string | null>(null);
-  // Read by the blocker, which must see a dismissal before the next render.
-  const isOpen = useRef(false);
-  const blocker = useBlocker(useCallback(() => isOpen.current, []));
+  const [isGuarded, setGuarded] = useState(false);
+  // Read by the blocker, which must see a change before the next render.
+  const guard = useRef(false);
+  const blocker = useBlocker(useCallback(() => guard.current, []));
 
   useEffect(() => {
     if (blocker.state === 'blocked') blocker.reset();
@@ -17,7 +19,7 @@ export function useSecretReveal() {
 
   // The browser asks before a reload or a closed tab discards it.
   useEffect(() => {
-    if (secret === null) return;
+    if (!isGuarded) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -25,16 +27,27 @@ export function useSecretReveal() {
     return () => {
       window.removeEventListener('beforeunload', warn);
     };
-  }, [secret]);
+  }, [isGuarded]);
+
+  const expectSecret = useCallback(() => {
+    guard.current = true;
+    setGuarded(true);
+  }, []);
 
   return {
     secret,
-    reveal: useCallback((value: string) => {
-      isOpen.current = true;
-      setSecret(value);
-    }, []),
+    /** Call when sending the request, and `dismiss` if it fails. */
+    expectSecret,
+    reveal: useCallback(
+      (value: string) => {
+        expectSecret();
+        setSecret(value);
+      },
+      [expectSecret],
+    ),
     dismiss: useCallback(() => {
-      isOpen.current = false;
+      guard.current = false;
+      setGuarded(false);
       setSecret(null);
     }, []),
   };
