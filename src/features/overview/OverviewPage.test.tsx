@@ -257,12 +257,37 @@ describe('Overview', () => {
       onlineManager.setOnline(false);
     });
 
-    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    try {
+      await user.click(screen.getByRole('button', { name: 'Refresh' }));
+      expect(await screen.findByText('Could not refresh.')).toBeInTheDocument();
+    } finally {
+      // Kept by the library between tests.
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+    }
+  });
 
-    expect(await screen.findByText('Could not refresh.')).toBeInTheDocument();
-    act(() => {
-      onlineManager.setOnline(true);
-    });
+  it('takes the refresh message down after a while', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await screen.findByText(/^Updated at /);
+
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+
+    expect(screen.queryByText(/^Updated at /)).not.toBeInTheDocument();
+  });
+
+  it('leads from the dead letter count to the queue', async () => {
+    fakeBackend({ signedIn: true });
+    renderApp();
+
+    expect(
+      await screen.findByRole('link', { name: 'Review dead letters' }),
+    ).toHaveAttribute('href', '/dlq');
   });
 
   it('ignores a second click while refreshing', async () => {
