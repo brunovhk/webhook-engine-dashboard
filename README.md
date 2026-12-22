@@ -30,6 +30,45 @@ npm ci
 npm run dev   # http://localhost:5173
 ```
 
+## Run with Docker
+
+The image serves the built app with Nginx on port 8080 and forwards `/api/*` to
+the backend, so the browser only talks to one origin.
+
+In the `webhook-engine` folder, start the backend with the dashboard's origin
+allowed and one trusted proxy:
+
+```bash
+LIVE_DEMO_ENABLED=true CORS_ORIGINS=http://localhost:8080 TRUST_PROXY=1 \
+  docker compose up -d --build --wait
+docker compose exec api npx prisma db seed
+```
+
+Then, in this folder:
+
+```bash
+docker compose up -d --build --wait   # http://localhost:8080
+```
+
+| Variable                 | Default                  | Meaning                                  |
+| ------------------------ | ------------------------ | ---------------------------------------- |
+| `API_UPSTREAM`           | `http://api:3000`        | Backend origin: scheme, host, port only  |
+| `WEBHOOK_ENGINE_NETWORK` | `webhook-engine_default` | Docker network of the backend            |
+| `DASHBOARD_PORT`         | `8080`                   | Host port, published on `127.0.0.1` only |
+
+For another port, set `DASHBOARD_PORT` or copy
+`docker-compose.override.example.yml`, and use that origin in `CORS_ORIGINS`.
+
+- Open it as `http://localhost:8080`. On `127.0.0.1` every change is refused,
+  because the origin differs. Over plain HTTP on another host name the browser
+  drops the `Secure` session cookie: serve it over HTTPS there.
+- `TRUST_PROXY=1` lets the backend rate limit demo sessions by client address.
+  Behind Docker's NAT, visitors may still share one address. A second proxy in
+  front needs the Nginx configuration and `TRUST_PROXY` adjusted.
+- The backend's own published port bypasses the proxy, and with `TRUST_PROXY=1`
+  a direct caller can claim any address. Do not expose it publicly.
+- Nginx adds a Content-Security-Policy, and does not forward `/api/docs`.
+
 ## Demo session
 
 The browser holds no API key. The first `401` starts a session with
@@ -91,6 +130,15 @@ pass `--port`, add that origin to `CORS_ORIGINS`.
 
 Copy `.env.example` to `.env.local` to override the defaults.
 
+## Tests and CI
+
+Unit and integration tests use Vitest, Testing Library and MSW. The
+[end-to-end tests](e2e/README.md) run the Docker image against the real backend.
+
+CI runs lint, type check, formatting, tests with a coverage gate and the build;
+checks the image without a backend; and runs the end-to-end suite three times
+against Webhook Engine `v1.0.0`.
+
 ## API types
 
 `openapi/openapi.json` is a snapshot of the backend's `/docs-json`, and
@@ -114,11 +162,12 @@ any new untyped object.
 
 ## Scripts
 
-| Command                 | Purpose                    |
-| ----------------------- | -------------------------- |
-| `npm run lint`          | ESLint, zero warnings      |
-| `npm run typecheck`     | TypeScript project check   |
-| `npm run test`          | Vitest unit tests          |
-| `npm run test:coverage` | Tests with coverage report |
-| `npm run build`         | Production build           |
-| `npm run format`        | Prettier                   |
+| Command                 | Purpose                  |
+| ----------------------- | ------------------------ |
+| `npm run lint`          | ESLint, zero warnings    |
+| `npm run typecheck`     | TypeScript project check |
+| `npm run test`          | Vitest unit tests        |
+| `npm run test:coverage` | Tests with coverage gate |
+| `npm run test:e2e`      | Playwright, with Docker  |
+| `npm run build`         | Production build         |
+| `npm run format`        | Prettier                 |
