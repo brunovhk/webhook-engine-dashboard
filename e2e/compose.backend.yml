@@ -1,0 +1,13 @@
+# Applied on top of the backend's Compose file by scripts/e2e.sh: nothing is
+# published, so a local stack on 3000, 5432 or 6379 is not disturbed, and the
+# image gets its own tag.
+services:
+  api:
+    image: webhook-engine:e2e
+    ports: !reset []
+  worker:
+    image: webhook-engine:e2e
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []

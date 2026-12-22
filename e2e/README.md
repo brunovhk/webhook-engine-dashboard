@@ -1,4 +1,25 @@
 # End-to-end tests
 
-Playwright tests against the real Webhook Engine backend in Docker are added in
-Stage 5.
+Playwright tests of the dashboard's production image against the real
+[Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0` in
+Docker: API, worker, PostgreSQL, Redis and the seeded demo data.
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e                  # needs ../webhook-engine
+```
+
+| Variable             | Meaning                                        |
+| -------------------- | ---------------------------------------------- |
+| `WEBHOOK_ENGINE_DIR` | Backend checkout (default `../webhook-engine`) |
+| `DASHBOARD_PORT`     | Host port of the dashboard (default `8080`)    |
+| `E2E_KEEP=1`         | Leave the stacks running after the tests       |
+
+Arguments go to Playwright, for example
+`npm run test:e2e -- --repeat-each=3 e2e/dlq.spec.ts`.
+
+The stacks have their own Compose project names and publish no backend port, so
+a local Webhook Engine and its data are not touched.
+
+Tests share one database, also across repeats. Each one creates endpoints with
+an event type of its own, deletes them afterwards and never asserts a total.
