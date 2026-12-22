@@ -54,7 +54,7 @@ export function EditEndpointPage() {
       <title>Edit endpoint · Webhook Engine</title>
       <h1 className="text-2xl font-semibold tracking-tight">Edit endpoint</h1>
       <RequireSession>
-        <LoadEndpoint id={id}>
+        <LoadEndpoint key={id} id={id} fresh>
           {(endpoint) => <EditEndpoint key={endpoint.id} endpoint={endpoint} />}
         </LoadEndpoint>
       </RequireSession>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { components } from '../../core/api/schema.gen';
 import { Button } from '../../shared/ui/Button';
@@ -34,11 +34,24 @@ function Details({ endpoint }: { endpoint: Endpoint }) {
     ['Updated', date(endpoint.updatedAt)],
   ] as const;
   const graceEnd = endpoint.previousSecretExpiresAt;
-  const [openedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!graceEnd) return;
+    const timer = setTimeout(
+      () => {
+        setNow(Date.now());
+      },
+      Math.max(Date.parse(graceEnd) - Date.now(), 0),
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [graceEnd]);
 
   return (
     <>
-      {graceEnd && Date.parse(graceEnd) > openedAt && (
+      {graceEnd && Date.parse(graceEnd) > now && (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           The secret was rotated. The previous one keeps signing until{' '}
           <time dateTime={graceEnd}>{date(graceEnd)}</time>.
