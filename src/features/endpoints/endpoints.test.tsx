@@ -1,0 +1,449 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as queryClientModule from '../../core/query/query-client';
+import { endpoint, protectedEndpoint } from '../../test/fixtures';
+import { renderApp } from '../../test/render';
+import { API, apiError, fakeBackend, server } from '../../test/server';
+
+const SECRET = `whsec_${crypto.randomUUID()}`;
+const detail = `/endpoints/${endpoint.id}`;
+
+/** Captures the client, to prove what its caches hold. */
+function spyOnQueryClient() {
+  const create = queryClientModule.createQueryClient;
+  const clients: QueryClient[] = [];
+  vi.spyOn(queryClientModule, 'createQueryClient').mockImplementation(
+    (options) => {
+      const client = create(options);
+      clients.push(client);
+      return client;
+    },
+  );
+  return () =>
+    JSON.stringify(
+      clients.flatMap((client) => [
+        ...client
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.state.data),
+        ...client
+          .getMutationCache()
+          .getAll()
+          .map((mutation) => mutation.state),
+      ]),
+    );
+}
+
+const storage = () => JSON.stringify([localStorage, sessionStorage]);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('endpoint list and detail', () => {
+  it('lists endpoints and marks the read-only one', async () => {
+    fakeBackend({ signedIn: true });
+    renderApp('/endpoints');
+
+    const row = await screen.findByRole('row', { name: /hooks\.example\.com/ });
+    expect(row).toHaveTextContent('order.created');
+    expect(row).toHaveTextContent('100 / 60000 ms');
+    expect(row).not.toHaveTextContent('Read-only demo');
+    expect(
+      screen.getByRole('row', { name: /sandbox\.internal/ }),
+    ).toHaveTextContent('Read-only demo');
+  });
+
+  it('keeps the page in the URL', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/endpoints`, ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        backend.calls.push(`page ${String(page)}`);
+        return HttpResponse.json({
+          data: [endpoint],
+          meta: { page, limit: 20, total: 40, totalPages: 2 },
+        });
+      }),
+    );
+    const { router, user } = renderApp('/endpoints');
+
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+
+    await screen.findByText('Page 2 of 2');
+    expect(router.state.location.search).toBe('?page=2');
+    expect(backend.calls).toContain('page 2');
+  });
+
+  it('shows an empty state', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/endpoints`, () =>
+        HttpResponse.json({
+          data: [],
+          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        }),
+      ),
+    );
+    renderApp('/endpoints');
+
+    expect(await screen.findByText('No endpoints yet.')).toBeVisible();
+  });
+
+  it('shows a failure with a way to retry', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/endpoints`, () => apiError(500, 'Database is down')),
+    );
+    renderApp('/endpoints');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Database is down',
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  it('tells a missing endpoint apart from a failure', async () => {
+    fakeBackend({ signedIn: true });
+    renderApp('/endpoints/00000000-0000-4000-8000-000000000000');
+
+    expect(
+      await screen.findByText('This endpoint does not exist or was deleted.'),
+    ).toBeVisible();
+  });
+
+  it('shows until when the previous secret signs', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/endpoints/:id`, () =>
+        HttpResponse.json({
+          ...endpoint,
+          previousSecretExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+        }),
+      ),
+    );
+    renderApp(detail);
+
+    expect(await screen.findByText(/keeps signing until/)).toBeVisible();
+  });
+});
+
+describe('protected demo endpoints', () => {
+  it('cannot be edited, rotated or deleted', async () => {
+    fakeBackend({ signedIn: true });
+    const { router, user } = renderApp(`/endpoints/${protectedEndpoint.id}`);
+
+    for (const name of ['Edit', 'Rotate secret', 'Delete']) {
+      const button = await screen.findByRole('button', { name });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(/read-only/);
+      await user.click(button);
+    }
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(
+      `/endpoints/${protectedEndpoint.id}`,
+    );
+  });
+
+  it('has no edit form either', async () => {
+    fakeBackend({ signedIn: true });
+    renderApp(`/endpoints/${protectedEndpoint.id}/edit`);
+
+    expect(
+      await screen.findByText(/This demo endpoint is read-only/),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('URL')).not.toBeInTheDocument();
+  });
+
+  it('shows the answer if the backend refuses anyway', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.delete(`${API}/endpoints/:id`, () =>
+        apiError(403, 'This demo endpoint is read-only'),
+      ),
+    );
+    const { user } = renderApp(detail);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('read-only');
+  });
+});
+
+describe('creating an endpoint', () => {
+  async function fillAndSubmit() {
+    const view = renderApp('/endpoints/new');
+    await view.user.type(
+      await screen.findByLabelText('URL'),
+      'https://hooks.example.com/new',
+    );
+    await view.user.type(
+      screen.getByLabelText('Event types'),
+      'order.created, payment.failed',
+    );
+    await view.user.click(
+      screen.getByRole('button', { name: 'Create endpoint' }),
+    );
+    return view;
+  }
+
+  function acceptCreation() {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/endpoints`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(
+          { ...endpoint, secret: SECRET },
+          { status: 201 },
+        );
+      }),
+    );
+    return bodies;
+  }
+
+  it('sends only the filled fields', async () => {
+    fakeBackend({ signedIn: true });
+    const bodies = acceptCreation();
+
+    await fillAndSubmit();
+
+    await screen.findByRole('dialog', { name: 'Signing secret' });
+    expect(bodies).toEqual([
+      {
+        url: 'https://hooks.example.com/new',
+        eventTypes: ['order.created', 'payment.failed'],
+        isActive: true,
+        timeoutMs: 10000,
+      },
+    ]);
+  });
+
+  it('shows the secret once and keeps it nowhere else', async () => {
+    fakeBackend({ signedIn: true });
+    acceptCreation();
+    const cached = spyOnQueryClient();
+
+    const { router, user } = await fillAndSubmit();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Signing secret',
+    });
+    expect(dialog).toHaveTextContent(SECRET);
+    expect(dialog).toHaveTextContent('will not be shown again');
+    expect(cached()).toContain(endpoint.id);
+    expect(cached()).not.toContain(SECRET);
+    expect(storage()).not.toContain(SECRET);
+
+    await user.click(screen.getByRole('button', { name: 'Copy secret' }));
+    expect(await navigator.clipboard.readText()).toBe(SECRET);
+
+    await user.click(screen.getByRole('button', { name: 'I have saved it' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(detail);
+    });
+    expect(document.body).not.toHaveTextContent(SECRET);
+    expect(cached()).not.toContain(SECRET);
+  });
+
+  it('does not let the secret be left by accident', async () => {
+    fakeBackend({ signedIn: true });
+    acceptCreation();
+    const { router } = await fillAndSubmit();
+    const dialog = await screen.findByRole('dialog');
+
+    await router.navigate('/');
+    expect(router.state.location.pathname).toBe('/endpoints/new');
+
+    // What a repeated Escape does in a browser.
+    if (!(dialog instanceof HTMLDialogElement)) throw new Error('No dialog');
+    dialog.close();
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute('open');
+    });
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
+
+  it('validates before sending', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp('/endpoints/new');
+
+    await user.type(await screen.findByLabelText('URL'), 'ftp://example.com');
+    await user.type(screen.getByLabelText('Event types'), 'Order.Created');
+    await user.type(
+      screen.getByLabelText('Rate limit: deliveries (optional)'),
+      '5',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create endpoint' }));
+
+    expect(await screen.findByText(/without credentials/)).toBeVisible();
+    expect(screen.getByText(/must be "\*" or look like/)).toBeVisible();
+    expect(
+      screen.getByLabelText('Rate limit: window in ms (optional)'),
+    ).toHaveAccessibleDescription('Set both rate limit fields, or neither');
+    expect(backend.count('POST /endpoints')).toBe(0);
+  });
+
+  it('fills a sandbox URL with the origin of the seeded endpoints', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp('/endpoints/new');
+    await screen.findByLabelText('URL');
+    // The preset needs the list to have arrived.
+    await waitFor(async () => {
+      await user.click(screen.getByRole('button', { name: 'flaky' }));
+      expect(screen.getByLabelText('URL')).toHaveValue(
+        'http://sandbox.internal:4000/sandbox/receiver/flaky',
+      );
+    });
+  });
+
+  it('shows every message of a rejected request', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints`, () =>
+        apiError(400, ['url must be a sandbox receiver', 'second problem']),
+      ),
+    );
+
+    await fillAndSubmit();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('url must be a sandbox receiver');
+    expect(alert).toHaveTextContent('second problem');
+  });
+});
+
+describe('changing an endpoint', () => {
+  function acceptPatch() {
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch(`${API}/endpoints/:id`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(endpoint);
+      }),
+    );
+    return bodies;
+  }
+
+  it('sends only what changed, with null to clear', async () => {
+    fakeBackend({ signedIn: true });
+    const bodies = acceptPatch();
+    const { router, user } = renderApp(`${detail}/edit`);
+
+    await user.clear(await screen.findByLabelText('Description (optional)'));
+    await user.clear(
+      screen.getByLabelText('Rate limit: deliveries (optional)'),
+    );
+    await user.clear(
+      screen.getByLabelText('Rate limit: window in ms (optional)'),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(detail);
+    });
+    expect(bodies).toEqual([
+      { description: null, rateLimitMax: null, rateLimitWindowMs: null },
+    ]);
+  });
+
+  it('sends nothing when nothing changed', async () => {
+    fakeBackend({ signedIn: true });
+    const bodies = acceptPatch();
+    const { router, user } = renderApp(`${detail}/edit`);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Save changes' }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(detail);
+    });
+    expect(bodies).toEqual([]);
+  });
+
+  it('deletes after a confirmation that mentions the history', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    server.use(
+      http.delete(`${API}/endpoints/:id`, () => {
+        backend.calls.push('DELETE');
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router, user } = renderApp(detail);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete endpoint?' });
+    expect(dialog).toHaveTextContent('delivery history is kept');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(backend.count('DELETE')).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/endpoints');
+    });
+    expect(backend.count('DELETE')).toBe(1);
+  });
+
+  it('rotates with a grace period and reveals the new secret once', async () => {
+    fakeBackend({ signedIn: true });
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ ...endpoint, secret: SECRET });
+      }),
+    );
+    const cached = spyOnQueryClient();
+    const { user } = renderApp(detail);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    const field = screen.getByLabelText('Grace period (seconds)');
+    await user.clear(field);
+    await user.type(field, '700000');
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+    expect(await screen.findByText(/from 0 to 604800/)).toBeVisible();
+
+    await user.clear(field);
+    await user.type(field, '0');
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Signing secret',
+    });
+    expect(dialog).toHaveTextContent(SECRET);
+    expect(bodies).toEqual([{ gracePeriodSeconds: 0 }]);
+    expect(cached()).not.toContain(SECRET);
+
+    await user.click(screen.getByRole('button', { name: 'I have saved it' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(SECRET);
+  });
+
+  it('reports a concurrent rotation', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, () =>
+        apiError(409, 'The secret was rotated concurrently'),
+      ),
+    );
+    const { user } = renderApp(detail);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('concurrently');
+  });
+});
