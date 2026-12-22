@@ -85,6 +85,9 @@ describe('event stream', () => {
     'endpointId=abc',
     'endpointId=11111111-1111-1111-1111-111111111111',
     'eventType=a%00b',
+    'from=%2B275760-09-13T00:00:00.000Z',
+    'to=1',
+    'from=0000-01-01T00:00:00Z',
     'from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z',
   ])('ignores %s', async (search) => {
     fakeBackend({ signedIn: true });
@@ -396,6 +399,40 @@ describe('inspector under failures', () => {
     await waitFor(() => {
       expect(screen.queryByText(/may be out of date/)).toBeNull();
     });
+    expect(screen.getByRole('heading', { name: 'Deliveries' })).toHaveFocus();
+  });
+
+  it('shows the new event status when only the statuses fail', async () => {
+    fakeBackend({ signedIn: true });
+    inspect();
+    server.use(
+      http.post(`${API}/events/:id/replay`, () => {
+        server.use(
+          http.get(`${API}/events`, () => apiError(500, 'Broken')),
+          http.get(`${API}/events/:id/attempts`, () =>
+            HttpResponse.json({
+              ...attempts,
+              event: { ...attempts.event, status: 'PROCESSING' },
+            }),
+          ),
+        );
+        return HttpResponse.json(
+          { replayed: 1, skipped: 0, remaining: 0 },
+          { status: 202 },
+        );
+      }),
+    );
+    const { user } = renderApp(detail);
+    await screen.findByRole('list', { name: 'Deliveries' });
+
+    await user.click(screen.getByRole('button', { name: 'Replay all failed' }));
+
+    expect(await screen.findByText('Processing')).toBeVisible();
+    // On the only page there is nowhere to go.
+    expect(
+      screen.queryByRole('button', { name: 'last page of attempts' }),
+    ).toBeNull();
+    expect(screen.getByText(/appear in the timeline below/)).toBeVisible();
   });
 
   it('offers no replay for a delivered event without statuses', async () => {

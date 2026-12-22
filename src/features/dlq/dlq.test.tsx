@@ -335,9 +335,7 @@ describe('replaying from the inspector', () => {
 
     expect(await screen.findByText('Queued again: 1 delivery.')).toBeVisible();
     expect(bodies).toEqual([body]);
-    expect(
-      screen.getByRole('button', { name: 'last page of attempts' }),
-    ).toBeVisible();
+    expect(screen.getByText(/appear in the timeline below/)).toBeVisible();
   });
 });
 
@@ -426,5 +424,90 @@ describe('after a replay', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Event type')).toHaveValue('a.b');
     });
+  });
+});
+
+describe('replays that overlap', () => {
+  function slowReplay(answer: () => Response) {
+    const posts: string[] = [];
+    server.use(
+      http.post(`${API}/events/:id/replay`, async () => {
+        posts.push('row');
+        await delay(300);
+        return answer();
+      }),
+      http.post(`${API}/dlq/replay`, () => {
+        posts.push('batch');
+        return HttpResponse.json(result, { status: 202 });
+      }),
+    );
+    return posts;
+  }
+
+  it('never shows a row outcome as the batch one', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    const posts = slowReplay(() => HttpResponse.json(result, { status: 202 }));
+    const { user } = renderApp('/dlq');
+
+    await user.click(await rowButton());
+    await user.click(screen.getByRole('button', { name: 'Batch replay' }));
+    const dialog = screen.getByRole('dialog');
+    await screen.findByText('Queued again: 1 delivery.');
+
+    expect(within(dialog).queryByRole('status')).toBeNull();
+    expect(posts).toEqual(['row']);
+  });
+
+  it.each([
+    [() => HttpResponse.json(result, { status: 202 }), /Replay finished/],
+    [() => apiError(500, 'Broken'), /A replay failed/],
+  ])(
+    'blocks a second one after leaving and toasts the outcome',
+    async (answer, message) => {
+      fakeBackend({ signedIn: true });
+      listDeadLetters();
+      const posts = slowReplay(answer);
+      const { router, user } = renderApp('/dlq');
+      await user.click(await rowButton());
+
+      await router.navigate('/events');
+      await screen.findByRole('heading', { level: 1, name: 'Events' });
+      await router.navigate('/dlq');
+      const again = await rowButton();
+      expect(again).toHaveAttribute('aria-disabled', 'true');
+      await user.click(again);
+
+      expect(await screen.findByText(message)).toBeVisible();
+      expect(posts).toEqual(['row']);
+    },
+  );
+
+  it('claims no reset after leaving when the replay was refused', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    slowReplay(() => apiError(429, 'Slow down', { 'Retry-After': '30' }));
+    const { router, user } = renderApp('/dlq');
+    await user.click(await rowButton());
+    await router.navigate('/events');
+
+    expect(await screen.findByText(/Try again in/)).toBeVisible();
+    expect(screen.queryByText(/may have been reset/)).toBeNull();
+  });
+
+  it('says when a batch matches nothing', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    acceptReplay('/dlq/replay', () =>
+      HttpResponse.json(
+        { replayed: 0, skipped: 0, remaining: 0 },
+        { status: 202 },
+      ),
+    );
+    const { user } = await openBatch();
+
+    await user.click(submit());
+
+    expect(await screen.findByText(/No dead letter matched/)).toBeVisible();
   });
 });
