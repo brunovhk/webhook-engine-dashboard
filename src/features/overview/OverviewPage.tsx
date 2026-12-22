@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { PROTECTED_KEY, useCanQuery } from '../../core/query/api-context';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { Button } from '../../shared/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { ErrorState, Skeleton } from '../../shared/ui/feedback';
+import { RequireSession } from '../../shared/ui/RequireSession';
 import { KpiCards } from './KpiCards';
 import { useMetrics, useRecentEvents } from './queries';
 import { RecentEvents } from './RecentEvents';
@@ -25,10 +26,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/**
- * Mounted only with a session, so that nothing it remembers, such as the
- * previous metrics, outlives a sign out.
- */
 function OverviewData({ live }: { live: boolean }) {
   const [params, setParams] = useSearchParams();
   const window = readWindow(params);
@@ -121,11 +118,9 @@ export function OverviewPage() {
         </Button>
       </div>
 
-      {canQuery ? (
+      <RequireSession>
         <OverviewData live={live} />
-      ) : (
-        <EmptyState message="There is no data to show without a demo session." />
-      )}
+      </RequireSession>
     </div>
   );
 }

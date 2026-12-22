@@ -23,6 +23,17 @@ beforeEach(() => {
   );
 });
 
+// jsdom has no modal dialogs. As in browsers, `close` is reported later.
+if (typeof HTMLDialogElement !== 'undefined') {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    queueMicrotask(() => this.dispatchEvent(new Event('close')));
+  };
+}
+
 afterEach(() => {
   cleanup();
   // Sonner keeps toasts in a module level store.
