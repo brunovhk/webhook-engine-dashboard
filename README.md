@@ -29,13 +29,15 @@ React 19, Vite and TypeScript.
 
 ![Overview: delivery metrics, status chart and recent events](docs/screenshots/overview.png)
 
-| Event and attempt timeline                                  | Dead letters and replay                            |
-| ----------------------------------------------------------- | -------------------------------------------------- |
-| ![An event with its deliveries](docs/screenshots/event.png) | ![The dead letter queue](docs/screenshots/dlq.png) |
+| Event stream                                   | Event and attempt timeline                                  |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| ![The event list](docs/screenshots/events.png) | ![An event with its deliveries](docs/screenshots/event.png) |
 
-| Signature verifier                                                     | Entrance                                         |
-| ---------------------------------------------------------------------- | ------------------------------------------------ |
-| ![The playground verifying a signature](docs/screenshots/verifier.png) | ![The demo entrance](docs/screenshots/login.png) |
+| Dead letters and replay                            | Signature verifier                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![The dead letter queue](docs/screenshots/dlq.png) | ![The playground verifying a signature](docs/screenshots/verifier.png) |
+
+![The demo entrance](docs/screenshots/login.png)
 
 ## Architecture
 
@@ -63,8 +65,8 @@ flowchart LR
 
 You need Git, a POSIX shell, `openssl`, and Docker with Compose 2.24.4 or later.
 This starts the backend with demo data and the dashboard in front of it. It is
-for a first run: on an existing setup, `cp` and `sed` would replace your `.env`
-and its keys.
+for a first run: if the backend already has a `.env`, the block stops there
+without touching it, and you continue from the `LIVE_DEMO_ENABLED` command.
 
 ```bash
 git clone https://github.com/brunovhk/webhook-engine.git &&
