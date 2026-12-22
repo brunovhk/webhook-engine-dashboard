@@ -1,0 +1,13 @@
+.git
+.claude
+node_modules
+dist
+coverage
+playwright-report
+test-results
+# A local override must not be baked into the bundle.
+.env
+.env.*
+# The backend checkout of the CI workflow.
+backend
+*.log

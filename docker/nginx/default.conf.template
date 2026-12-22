@@ -1,0 +1,62 @@
+server {
+  listen 8080;
+  server_tokens off;
+  root /usr/share/nginx/html;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # Re-resolves the upstream, so a recreated API container is found again.
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    include /etc/nginx/snippets/security-headers.conf;
+    return 200 "ok\n";
+  }
+
+  # Same-origin proxy: the browser's Origin header is passed on untouched, as
+  # the backend's CSRF check needs it.
+  location ^~ /api/ {
+    include /etc/nginx/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+
+    # A variable makes Nginx resolve at request time. `set` must stay above
+    # the rewrite, which ends this phase.
+    set $api ${API_UPSTREAM};
+    # Swagger is not part of the dashboard.
+    if ($uri ~* ^/api/docs) {
+      return 404;
+    }
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $api;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    # Replaced, not appended: a client cannot choose the address it is rate
+    # limited by. The backend needs TRUST_PROXY=1.
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 60s;
+  }
+
+  # Hashed file names. A missing one is a 404, never the HTML fallback.
+  location ^~ /assets/ {
+    include /etc/nginx/snippets/security-headers.conf;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+  }
+
+  location = /index.html {
+    include /etc/nginx/snippets/security-headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  # Client-side routes.
+  location / {
+    include /etc/nginx/snippets/security-headers.conf;
+    try_files $uri /index.html;
+  }
+}
