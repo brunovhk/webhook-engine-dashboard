@@ -1,7 +1,7 @@
 {
   "name": "webhook-engine-dashboard",
   "private": true,
-  "version": "0.4.0-alpha.1",
+  "version": "0.5.0-rc.1",
   "description": "Observability, management and replay dashboard for Webhook Engine",
   "type": "module",
   "engines": {
@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "scripts/e2e.sh",
     "api:generate": "node scripts/generate-api.mjs",
     "api:types": "node scripts/generate-api.mjs --from-snapshot"
   },

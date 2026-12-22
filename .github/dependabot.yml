@@ -1,0 +1,43 @@
+version: 2
+updates:
+  # Keeps the pinned action SHAs in .github/workflows current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Major versions are upgraded on purpose, in their own tested change, so they
+  # are not proposed here. Security updates are not affected by `ignore`.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      react:
+        patterns: ['react', 'react-dom', 'react-router-dom', '@types/react*']
+      tanstack:
+        patterns: ['@tanstack/*']
+      build-and-test:
+        patterns: ['vite', 'vitest', '@vitejs/*', '@vitest/*', 'jsdom', 'msw']
+      tailwind:
+        patterns: ['tailwindcss', '@tailwindcss/*']
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # Odd minors are Nginx mainline. A new stable line is taken by hand.
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ['version-update:semver-minor']

@@ -1,0 +1,7 @@
+# Copy to docker-compose.override.yml to publish another host port by default.
+# Add the new origin to the backend's CORS_ORIGINS, or every change is refused
+# with 403.
+services:
+  dashboard:
+    ports: !override
+      - '127.0.0.1:${DASHBOARD_PORT:-8081}:8080'

@@ -30,6 +30,56 @@ npm ci
 npm run dev   # http://localhost:5173
 ```
 
+## Run with Docker
+
+The image serves the built app with Nginx on port 8080 and forwards `/api/*` to
+the backend, so the browser only talks to one origin.
+
+It needs Docker with Compose 2.24.4 or later. In the `webhook-engine` folder,
+start the backend with the dashboard's origins allowed and one trusted proxy:
+
+```bash
+LIVE_DEMO_ENABLED=true TRUST_PROXY=1 \
+  CORS_ORIGINS=http://localhost:8080,http://localhost:5173 \
+  docker compose up -d --build --wait
+docker compose exec api npx prisma db seed
+```
+
+`5173` keeps `npm run dev` working. These three settings last only until the
+backend is started without them: put them in its `.env` to keep them. If its
+ports 3000, 5432 or 6379 are busy, override them in that folder.
+
+Then, in this folder:
+
+```bash
+docker compose up -d --build --wait   # http://localhost:8080
+```
+
+| Variable                 | Default                  | Meaning                                  |
+| ------------------------ | ------------------------ | ---------------------------------------- |
+| `API_UPSTREAM`           | `http://api:3000`        | Backend origin: scheme, host, port only  |
+| `WEBHOOK_ENGINE_NETWORK` | `webhook-engine_default` | Docker network of the backend            |
+| `DASHBOARD_PORT`         | `8080`                   | Host port, published on `127.0.0.1` only |
+
+For another port, set `DASHBOARD_PORT` or copy
+`docker-compose.override.example.yml`, and use that origin in `CORS_ORIGINS`.
+
+- Use Chrome, Edge or Firefox locally. WebKit, the engine of Safari, drops a
+  `Secure` cookie on `http://localhost`, so no demo session starts there, also
+  with `npm run dev`. Serve the dashboard over HTTPS for Safari.
+- Open it as `http://localhost:8080`. On `127.0.0.1` every change is refused,
+  because the origin differs. Over plain HTTP on another host name the browser
+  drops the `Secure` session cookie: serve it over HTTPS there.
+- `TRUST_PROXY=1` lets the backend rate limit demo sessions by client address.
+  Behind Docker's NAT, visitors may still share one address. A second proxy in
+  front needs the Nginx configuration and `TRUST_PROXY` adjusted.
+- `API_UPSTREAM` is meant to be plain HTTP on a private network. An `https`
+  origin needs a publicly trusted certificate, and receives the dashboard's
+  host name in `Host`.
+- The backend's own published port bypasses the proxy, and with `TRUST_PROXY=1`
+  a direct caller can claim any address. Do not expose it publicly.
+- Nginx adds a Content-Security-Policy, and does not forward `/api/docs`.
+
 ## Demo session
 
 The browser holds no API key. The first `401` starts a session with
@@ -91,6 +141,15 @@ pass `--port`, add that origin to `CORS_ORIGINS`.
 
 Copy `.env.example` to `.env.local` to override the defaults.
 
+## Tests and CI
+
+Unit and integration tests use Vitest, Testing Library and MSW. The
+[end-to-end tests](e2e/README.md) run the Docker image against the real backend.
+
+CI runs lint, type check, formatting, tests with a coverage gate and the build;
+checks the image without a backend; and runs the end-to-end suite three times
+against Webhook Engine `v1.0.0`.
+
 ## API types
 
 `openapi/openapi.json` is a snapshot of the backend's `/docs-json`, and
@@ -114,11 +173,12 @@ any new untyped object.
 
 ## Scripts
 
-| Command                 | Purpose                    |
-| ----------------------- | -------------------------- |
-| `npm run lint`          | ESLint, zero warnings      |
-| `npm run typecheck`     | TypeScript project check   |
-| `npm run test`          | Vitest unit tests          |
-| `npm run test:coverage` | Tests with coverage report |
-| `npm run build`         | Production build           |
-| `npm run format`        | Prettier                   |
+| Command                 | Purpose                  |
+| ----------------------- | ------------------------ |
+| `npm run lint`          | ESLint, zero warnings    |
+| `npm run typecheck`     | TypeScript project check |
+| `npm run test`          | Vitest unit tests        |
+| `npm run test:coverage` | Tests with coverage gate |
+| `npm run test:e2e`      | Playwright, with Docker  |
+| `npm run build`         | Production build         |
+| `npm run format`        | Prettier                 |
