@@ -1223,8 +1223,7 @@ export interface operations {
     EventsController_create: {
         parameters: {
             query?: never;
-            header: {
-                "idempotency-key": string;
+            header?: {
                 /** @description Makes the request safe to retry: the same key and payload returns the original event, the same key with another payload is a conflict. 1 to 255 characters, unique per tenant. */
                 "Idempotency-Key"?: string;
             };

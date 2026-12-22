@@ -113,8 +113,7 @@ describe('session aware client', () => {
     const body = { eventType: 'order.created', payload: { id: 1 } };
 
     const { response } = await client.POST('/events', {
-      // Typed as required by the backend's Swagger metadata.
-      params: { header: { 'idempotency-key': 'order-1' } },
+      params: { header: { 'Idempotency-Key': 'order-1' } },
       body,
     });
 
