@@ -70,6 +70,18 @@ html {
   accent-color: var(--color-brand-600);
 }
 
+/* Tailwind leaves buttons with the arrow cursor. */
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type='checkbox'],
+  input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+}
+
 body {
   @apply bg-canvas text-slate-900 antialiased;
 }
