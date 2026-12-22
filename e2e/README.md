@@ -1,8 +1,9 @@
 # End-to-end tests
 
 Playwright tests of the dashboard's production image against the real
-[Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0` in
-Docker: API, worker, PostgreSQL, Redis and the seeded demo data.
+[Webhook Engine](https://github.com/brunovhk/webhook-engine) in Docker: API,
+worker, PostgreSQL, Redis and the seeded demo data. CI pins the backend to
+`v1.0.0`; locally, whatever your checkout has is built.
 
 ```bash
 npx playwright install chromium   # once

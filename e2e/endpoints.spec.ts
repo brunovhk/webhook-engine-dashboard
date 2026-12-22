@@ -11,7 +11,11 @@ test('shows a seeded endpoint as read-only', async ({ page, api }) => {
       'aria-disabled',
       'true',
     );
+    // Forced: Playwright would wait for the button to be enabled.
+    await page.getByRole('button', { name }).click({ force: true });
   }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/endpoints/${seeded.id}$`));
 });
 
 test('creates an endpoint, shows its secret once and deletes it', async ({
@@ -29,6 +33,13 @@ test('creates an endpoint, shows its secret once and deletes it', async ({
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'I have saved it' }).click();
+  await expect(dialog).toBeHidden();
+  // Before any reload, which would clear the page in any case.
+  await expect(page.locator('body')).not.toContainText('whsec_');
+  const stored = await page.evaluate(() =>
+    JSON.stringify([localStorage, sessionStorage]),
+  );
+  expect(stored).not.toContain('whsec_');
 
   await expect(page.getByText(eventType)).toBeVisible();
   await page.reload();
