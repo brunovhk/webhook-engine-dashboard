@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { attempts, eventList, failedEvent } from '../../test/fixtures';
@@ -65,5 +66,34 @@ describe('live updates', () => {
     await vi.advanceTimersByTimeAsync(11_000);
 
     expect(requests.list > 1).toBe(polls);
+  });
+});
+
+describe('live toggle', () => {
+  it.each([
+    ['/events', 'events'],
+    ['/dlq', 'dlq'],
+  ])('%s polls until Live is switched off', async (path, route) => {
+    useClock();
+    fakeBackend({ signedIn: true });
+    let reads = 0;
+    server.use(
+      http.get(`${API}/${route}`, () => {
+        reads += 1;
+        return HttpResponse.json({ data: [], meta: eventList.meta });
+      }),
+    );
+    renderApp(path);
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(reads).toBeGreaterThan(1);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Live' }));
+    const before = reads;
+    await vi.advanceTimersByTimeAsync(11_000);
+
+    expect(reads).toBe(before);
   });
 });

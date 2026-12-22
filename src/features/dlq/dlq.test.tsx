@@ -340,3 +340,91 @@ describe('replaying from the inspector', () => {
     ).toBeVisible();
   });
 });
+
+describe('after a replay', () => {
+  it('reads events and metrics again, not only the queue', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    listDeadLetters();
+    acceptReplay('/events/:id/replay');
+    const { router, user } = renderApp('/');
+    await screen.findByText('order.created');
+    const events = backend.count('GET /events');
+    const metrics = backend.count('GET /metrics');
+    await router.navigate('/dlq');
+
+    await user.click(await rowButton());
+    await screen.findByText('Queued again: 1 delivery.');
+    await router.navigate('/');
+
+    await waitFor(() => {
+      expect(backend.count('GET /events')).toBeGreaterThan(events);
+    });
+    expect(backend.count('GET /metrics')).toBeGreaterThan(metrics);
+  });
+
+  it('leaves focus on the opener when the dialog closes', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    acceptReplay('/dlq/replay');
+    const { user } = await openBatch();
+    await user.click(submit());
+    await screen.findByText('Queued again: 1 delivery.');
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    const outcome = screen.getByText('Queued again: 1 delivery.');
+    expect(outcome.parentElement).not.toHaveFocus();
+  });
+
+  it('forgets the previous outcome when the dialog reopens', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    acceptReplay('/dlq/replay');
+    const { user } = await openBatch();
+    await user.click(submit());
+    await screen.findByText('Queued again: 1 delivery.');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    await user.click(screen.getByRole('button', { name: 'Batch replay' }));
+
+    expect(screen.queryByText('Queued again: 1 delivery.')).toBeNull();
+  });
+
+  it('sends the lower bound and refuses reversed dates', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    const bodies = acceptReplay('/dlq/replay');
+    const { user } = await openBatch();
+    const from = screen.getByLabelText('Deliveries created from');
+    const to = screen.getByLabelText('Deliveries created to');
+
+    await user.type(from, '2026-01-15T10:00');
+    await user.type(to, '2026-01-14T10:00');
+    await user.click(submit());
+    expect(await screen.findByText(/must not be before/)).toBeVisible();
+    expect(bodies).toEqual([]);
+
+    await user.clear(to);
+    await user.click(submit());
+    await waitFor(() => {
+      expect(bodies).toEqual([
+        { from: new Date('2026-01-15T10:00').toISOString() },
+      ]);
+    });
+  });
+
+  it('keeps the DLQ filter form in step with the URL', async () => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    const { router, user } = renderApp('/dlq?eventType=a.b');
+    expect(await screen.findByLabelText('Event type')).toHaveValue('a.b');
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByLabelText('Event type')).toHaveValue('');
+    await router.navigate(-1);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Event type')).toHaveValue('a.b');
+    });
+  });
+});

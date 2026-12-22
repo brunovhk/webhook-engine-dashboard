@@ -83,6 +83,8 @@ describe('event stream', () => {
   it.each([
     'status=DONE',
     'endpointId=abc',
+    'endpointId=11111111-1111-1111-1111-111111111111',
+    'eventType=a%00b',
     'from=2026-02-01T00:00:00Z&to=2026-01-01T00:00:00Z',
   ])('ignores %s', async (search) => {
     fakeBackend({ signedIn: true });
@@ -284,5 +286,125 @@ describe('event inspector', () => {
     expect(
       await screen.findByRole('link', { name: 'order.created' }),
     ).toHaveAttribute('href', detail);
+  });
+});
+
+describe('filter form and history', () => {
+  it('follows Back and Forward, and Clear empties it', async () => {
+    fakeBackend({ signedIn: true });
+    listEvents();
+    const { router, user } = renderApp('/events');
+    await user.type(await screen.findByLabelText('Event type'), 'a.b');
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+    await router.navigate(-1);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Event type')).toHaveValue('');
+    });
+    await router.navigate(1);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Event type')).toHaveValue('a.b');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByLabelText('Event type')).toHaveValue('');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('adds no history entry when nothing changes', async () => {
+    fakeBackend({ signedIn: true });
+    listEvents();
+    const { router, user } = renderApp('/events?status=FAILED');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Apply filters' }),
+    );
+
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('refuses a "to" before "from"', async () => {
+    fakeBackend({ signedIn: true });
+    listEvents();
+    const { router, user } = renderApp('/events');
+    await user.type(await screen.findByLabelText('From'), '2026-01-15T10:00');
+    await user.type(screen.getByLabelText('To'), '2026-01-14T10:00');
+
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+    expect(await screen.findByText(/must not be before/)).toBeVisible();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('selects a listed endpoint from the URL and keeps the focus', async () => {
+    fakeBackend({ signedIn: true });
+    listEvents();
+    renderApp(`/events?endpointId=${endpoint.id}`);
+    const select = await screen.findByLabelText('Endpoint');
+    select.focus();
+
+    await screen.findByRole('option', { name: /hooks\.example\.com/ });
+
+    expect(select).toHaveValue(endpoint.id);
+    expect(select).toHaveFocus();
+    expect(screen.getByLabelText('Endpoint')).toBe(select);
+  });
+});
+
+describe('inspector under failures', () => {
+  it('keeps the event when another page of attempts fails', async () => {
+    fakeBackend({ signedIn: true });
+    listEvents();
+    server.use(
+      http.get(`${API}/events/:id/attempts`, ({ request }) =>
+        new URL(request.url).searchParams.get('page') === '1'
+          ? HttpResponse.json({ ...attempts, meta: meta(45) })
+          : apiError(500, 'Broken'),
+      ),
+    );
+    const { user } = renderApp(detail);
+
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Broken');
+    expect(screen.getByRole('list', { name: 'Deliveries' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeVisible();
+    expect(screen.getByText(/page 2 has not loaded/)).toBeVisible();
+  });
+
+  it('keeps the statuses and offers to reload them', async () => {
+    fakeBackend({ signedIn: true });
+    inspect();
+    server.use(
+      http.post(`${API}/events/:id/replay`, () => {
+        server.use(http.get(`${API}/events`, () => apiError(500, 'Broken')));
+        return HttpResponse.json(
+          { replayed: 1, skipped: 0, remaining: 0 },
+          { status: 202 },
+        );
+      }),
+    );
+    const { user } = renderApp(detail);
+    await screen.findByRole('list', { name: 'Deliveries' });
+
+    await user.click(screen.getByRole('button', { name: 'Replay all failed' }));
+
+    expect(await screen.findByText(/may be out of date/)).toBeVisible();
+    expect(screen.getByRole('list', { name: 'Deliveries' })).toBeVisible();
+    listEvents();
+    await user.click(screen.getByRole('button', { name: 'Reload statuses' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/may be out of date/)).toBeNull();
+    });
+  });
+
+  it('offers no replay for a delivered event without statuses', async () => {
+    fakeBackend({ signedIn: true });
+    inspect({ event: { ...attempts.event, status: 'DELIVERED' } });
+    server.use(http.get(`${API}/events`, () => apiError(500, 'Broken')));
+    renderApp(detail);
+
+    await screen.findByText('The status of each delivery is unavailable.');
+    expect(screen.queryByRole('button', { name: /^Replay/ })).toBeNull();
   });
 });
