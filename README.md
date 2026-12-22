@@ -35,14 +35,19 @@ npm run dev   # http://localhost:5173
 The image serves the built app with Nginx on port 8080 and forwards `/api/*` to
 the backend, so the browser only talks to one origin.
 
-In the `webhook-engine` folder, start the backend with the dashboard's origin
-allowed and one trusted proxy:
+It needs Docker with Compose 2.24.4 or later. In the `webhook-engine` folder,
+start the backend with the dashboard's origins allowed and one trusted proxy:
 
 ```bash
-LIVE_DEMO_ENABLED=true CORS_ORIGINS=http://localhost:8080 TRUST_PROXY=1 \
+LIVE_DEMO_ENABLED=true TRUST_PROXY=1 \
+  CORS_ORIGINS=http://localhost:8080,http://localhost:5173 \
   docker compose up -d --build --wait
 docker compose exec api npx prisma db seed
 ```
+
+`5173` keeps `npm run dev` working. These three settings last only until the
+backend is started without them: put them in its `.env` to keep them. If its
+ports 3000, 5432 or 6379 are busy, override them in that folder.
 
 Then, in this folder:
 
@@ -59,6 +64,9 @@ docker compose up -d --build --wait   # http://localhost:8080
 For another port, set `DASHBOARD_PORT` or copy
 `docker-compose.override.example.yml`, and use that origin in `CORS_ORIGINS`.
 
+- Use Chrome, Edge or Firefox locally. WebKit, the engine of Safari, drops a
+  `Secure` cookie on `http://localhost`, so no demo session starts there, also
+  with `npm run dev`. Serve the dashboard over HTTPS for Safari.
 - Open it as `http://localhost:8080`. On `127.0.0.1` every change is refused,
   because the origin differs. Over plain HTTP on another host name the browser
   drops the `Secure` session cookie: serve it over HTTPS there.

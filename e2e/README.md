@@ -10,6 +10,9 @@ npx playwright install chromium   # once
 npm run test:e2e                  # needs ../webhook-engine
 ```
 
+Needs Docker with Compose 2.24.4 or later, and a free port 8080: stop a running
+dashboard container first, or set `DASHBOARD_PORT`.
+
 | Variable             | Meaning                                        |
 | -------------------- | ---------------------------------------------- |
 | `WEBHOOK_ENGINE_DIR` | Backend checkout (default `../webhook-engine`) |
