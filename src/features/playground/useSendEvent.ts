@@ -1,7 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { components } from '../../core/api/schema.gen';
 import { MUTATION_TIMEOUT_MS, toApiError } from '../../core/http/api-error';
 import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
+import { useSingleFlightMutation } from '../../core/query/useSingleFlightMutation';
 
 interface SendEventInput {
   body: components['schemas']['CreateEventDto'];
@@ -11,7 +12,7 @@ interface SendEventInput {
 export function useSendEvent() {
   const { client } = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSingleFlightMutation({
     mutationFn: async ({ body, idempotencyKey }: SendEventInput) => {
       const { data, error, response } = await client.POST('/events', {
         params: {

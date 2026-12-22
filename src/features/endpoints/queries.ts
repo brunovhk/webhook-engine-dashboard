@@ -1,6 +1,5 @@
 import {
   keepPreviousData,
-  useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -11,6 +10,7 @@ import {
   unwrap,
 } from '../../core/http/api-error';
 import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
+import { useSingleFlightMutation } from '../../core/query/useSingleFlightMutation';
 
 type CreateBody = components['schemas']['CreateEndpointDto'];
 type UpdateBody = components['schemas']['UpdateEndpointDto'];
@@ -57,7 +57,7 @@ export function useCreateEndpoint(
 ) {
   const { client } = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSingleFlightMutation({
     mutationFn: async (body: CreateBody) => {
       const { secret, ...endpoint } = await unwrap(
         client.POST('/endpoints', {
@@ -78,7 +78,7 @@ export function useRotateSecret(
 ) {
   const { client } = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSingleFlightMutation({
     mutationFn: async (gracePeriodSeconds: number) => {
       const { secret, ...endpoint } = await unwrap(
         client.POST('/endpoints/{id}/rotate-secret', {
@@ -97,7 +97,7 @@ export function useRotateSecret(
 export function useUpdateEndpoint(id: string) {
   const { client } = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSingleFlightMutation({
     mutationFn: (body: UpdateBody) =>
       unwrap(
         client.PATCH('/endpoints/{id}', {
@@ -124,7 +124,7 @@ export function useForgetEndpoint(id: string) {
 export function useDeleteEndpoint(id: string) {
   const { client } = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  return useSingleFlightMutation({
     mutationFn: async () => {
       // 204 has no body, so `unwrap` does not apply.
       const { error, response } = await client.DELETE('/endpoints/{id}', {
