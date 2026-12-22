@@ -1,0 +1,119 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { components } from '../../core/api/schema.gen';
+import { toApiError, unwrap } from '../../core/http/api-error';
+import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
+
+type CreateBody = components['schemas']['CreateEndpointDto'];
+type UpdateBody = components['schemas']['UpdateEndpointDto'];
+
+export const PAGE_SIZE = 20;
+
+const ENDPOINTS = [PROTECTED_KEY, 'endpoints'] as const;
+const listKey = (page: number) => [...ENDPOINTS, 'list', page] as const;
+const detailKey = (id: string) => [...ENDPOINTS, 'detail', id] as const;
+
+export function useEndpoints(page: number) {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: listKey(page),
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.GET('/endpoints', {
+          params: { query: { page, limit: PAGE_SIZE } },
+          signal,
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEndpoint(id: string) {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: detailKey(id),
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.GET('/endpoints/{id}', { params: { path: { id } }, signal }),
+      ),
+  });
+}
+
+/*
+ * Responses that carry a signing secret hand it to `onSecret` and return only
+ * the public endpoint, so the secret never enters the TanStack cache.
+ */
+
+export function useCreateEndpoint(
+  onSecret: (secret: string, endpointId: string) => void,
+) {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateBody) => {
+      const { secret, ...endpoint } = await unwrap(
+        client.POST('/endpoints', { body }),
+      );
+      onSecret(secret, endpoint.id);
+      return endpoint;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+  });
+}
+
+export function useRotateSecret(
+  id: string,
+  onSecret: (secret: string) => void,
+) {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (gracePeriodSeconds: number) => {
+      const { secret, ...endpoint } = await unwrap(
+        client.POST('/endpoints/{id}/rotate-secret', {
+          params: { path: { id } },
+          body: { gracePeriodSeconds },
+        }),
+      );
+      onSecret(secret);
+      return endpoint;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+  });
+}
+
+export function useUpdateEndpoint(id: string) {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateBody) =>
+      unwrap(
+        client.PATCH('/endpoints/{id}', { params: { path: { id } }, body }),
+      ),
+    onSuccess: (endpoint) => {
+      queryClient.setQueryData(detailKey(id), endpoint);
+      return queryClient.invalidateQueries({ queryKey: ENDPOINTS });
+    },
+  });
+}
+
+export function useDeleteEndpoint(id: string) {
+  const { client } = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      // 204 has no body, so `unwrap` does not apply.
+      const { error, response } = await client.DELETE('/endpoints/{id}', {
+        params: { path: { id } },
+      });
+      if (!response.ok) throw toApiError(response, error);
+    },
+    // Only the lists: refetching the deleted endpoint would answer 404.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [...ENDPOINTS, 'list'] }),
+  });
+}
