@@ -1,4 +1,4 @@
-import { expect, receiverUrl, test, uniqueType } from './fixtures';
+import { enter, expect, receiverUrl, test, uniqueType } from './fixtures';
 
 test('shows a seeded endpoint as read-only', async ({ page, api }) => {
   const seeded = await api.protectedEndpoint('ok');
@@ -22,7 +22,7 @@ test('creates an endpoint, shows its secret once and deletes it', async ({
   page,
 }) => {
   const eventType = uniqueType();
-  await page.goto('/endpoints/new');
+  await enter(page, '/endpoints/new');
   await page.getByRole('button', { name: 'ok', exact: true }).click();
   await expect(page.getByLabel('URL')).toHaveValue(receiverUrl('ok'));
   await page.getByLabel('Event types').fill(eventType);

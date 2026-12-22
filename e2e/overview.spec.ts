@@ -1,17 +1,7 @@
-import { expect, kpi, test } from './fixtures';
+import { enter, expect, kpi, test } from './fixtures';
 
-test('starts a demo session by itself and shows the seeded data', async ({
-  page,
-}) => {
-  const session = page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/api/auth/demo-session') &&
-      response.request().method() === 'POST',
-  );
-  await page.goto('/');
-  expect((await session).status()).toBe(201);
-
-  await expect(page.getByText('Demo session active.')).toBeVisible();
+test('shows the seeded data once the visitor has entered', async ({ page }) => {
+  await enter(page);
   await expect(page.getByRole('banner')).toContainText(
     'Backend status: healthy',
   );
@@ -33,8 +23,7 @@ test('keeps the session cookie out of reach of scripts', async ({
   page,
   context,
 }) => {
-  await page.goto('/');
-  await expect(page.getByText('Demo session active.')).toBeVisible();
+  await enter(page);
 
   const cookie = (await context.cookies()).find(
     ({ name }) => name === 'demo_session',
@@ -49,6 +38,7 @@ test('keeps the session cookie out of reach of scripts', async ({
 });
 
 test('serves client routes on a full load', async ({ page }) => {
+  await enter(page);
   await page.goto('/dlq');
   await expect(
     page.getByRole('heading', { level: 1, name: 'DLQ' }),

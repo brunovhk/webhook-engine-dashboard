@@ -1,9 +1,9 @@
-import { expect, kpi, receiverUrl, test, uniqueType } from './fixtures';
+import { enter, expect, kpi, receiverUrl, test, uniqueType } from './fixtures';
 
 // The seeded dead letters are only read: replaying them would add data on
 // every run.
 test('lists the seeded dead letters', async ({ page }) => {
-  await page.goto('/dlq?eventType=payment.failed');
+  await enter(page, '/dlq?eventType=payment.failed');
 
   const rows = page
     .getByRole('row')
