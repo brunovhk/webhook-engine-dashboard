@@ -1,9 +1,74 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+/* The palette of the Webhook Engine cover: a navy frame and a teal signal. */
+@theme {
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-ink-950: #0b1220;
+  --color-ink-900: #111c33;
+  --color-ink-800: #16233f;
+  --color-ink-700: #2a3b61;
+  --color-ink-300: #a9b6d3;
+  --color-signal: #2dd4bf;
+  /* The signal, dark enough for text and buttons on a light background. */
+  --color-brand-50: #effcf9;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #115e59;
+  --color-canvas: #f4f6fa;
+
+  --animate-travel: travel 3.2s ease-in-out infinite;
+  --animate-travel-down: travel-down 3.2s ease-in-out infinite;
+
+  @keyframes travel {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    10%,
+    40% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
+  }
+  @keyframes travel-down {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    10%,
+    40% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+}
 
 html {
   color-scheme: light;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-slate-900 antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* On navy the darker teal would not be seen. */
+.on-ink :focus-visible {
+  outline-color: var(--color-signal);
 }

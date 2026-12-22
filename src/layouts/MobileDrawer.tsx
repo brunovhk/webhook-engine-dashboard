@@ -44,13 +44,13 @@ export function MobileDrawer({ id, onClose }: MobileDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
-        className="relative flex h-full w-64 flex-col gap-4 bg-white p-4 shadow-xl"
+        className="on-ink relative flex h-full w-64 flex-col gap-4 bg-ink-950 p-3 shadow-xl"
       >
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          className="self-end rounded-md p-2 text-slate-600 hover:bg-slate-100"
+          className="self-end rounded-md p-2 text-ink-300 hover:bg-ink-800 hover:text-white"
         >
           <X aria-hidden="true" className="size-5" />
           <span className="sr-only">Close navigation</span>

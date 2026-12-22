@@ -1,7 +1,7 @@
 import { enter, expect, test } from './fixtures';
 
 const signOut = async (page: import('@playwright/test').Page) => {
-  await page.getByRole('button', { name: 'Live demo' }).click();
+  await page.getByRole('button', { name: 'Demo session' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
 };
 

@@ -79,7 +79,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
           </span>
         )}
       </div>
-      <p className="font-mono text-xs break-all text-slate-500">{event.id}</p>
+      <p className="font-mono text-xs break-all text-slate-600">{event.id}</p>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

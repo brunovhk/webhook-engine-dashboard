@@ -290,7 +290,7 @@ describe('Overview', () => {
     const { user } = renderApp();
     await kpi('Total deliveries');
     await screen.findByText('order.created');
-    const badge = screen.getByRole('button', { name: 'Live demo' });
+    const badge = screen.getByRole('button', { name: 'Demo session' });
 
     await signOut(user);
     const before = backend.calls.filter((call) => !call.includes('health'));

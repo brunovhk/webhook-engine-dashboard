@@ -17,7 +17,7 @@ describe('AppShell', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('link')).toHaveLength(5);
     expect(
-      screen.getByRole('button', { name: 'Live demo' }),
+      screen.getByRole('button', { name: 'Demo session' }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Overview' }),
@@ -53,7 +53,7 @@ describe('AppShell', () => {
     const { user } = await renderSignedIn();
     const open = screen.getByRole('button', { name: 'Open navigation' });
 
-    const page = screen.getByRole('main').parentElement;
+    const page = screen.getByRole('main').parentElement?.parentElement;
     expect(page).not.toHaveAttribute('inert');
 
     await user.click(open);

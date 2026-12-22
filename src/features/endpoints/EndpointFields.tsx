@@ -55,7 +55,7 @@ export function EndpointFields({
         {(control) => <input type="url" {...control} {...register('url')} />}
       </Field>
       <fieldset className="flex flex-wrap items-center gap-2">
-        <legend className="mb-1 text-xs text-slate-500">
+        <legend className="mb-1 text-xs text-slate-600">
           Sandbox receivers of the live demo
         </legend>
         {SANDBOX_RECEIVERS.map((name) => (

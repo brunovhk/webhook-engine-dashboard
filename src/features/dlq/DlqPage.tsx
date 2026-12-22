@@ -216,7 +216,7 @@ function DeadLetters({ live }: { live: boolean }) {
                     >
                       {letter.eventType}
                     </Link>
-                    <span className="block font-mono text-xs text-slate-500">
+                    <span className="block font-mono text-xs text-slate-600">
                       {letter.eventId.slice(0, 8)}
                     </span>
                   </th>

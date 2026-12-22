@@ -124,7 +124,7 @@ export function fakeBackend({
 export async function signOut(user: UserEvent) {
   // The badge names the state the session is in.
   await user.click(
-    screen.getByRole('button', { name: /^(Live demo|Session error)$/ }),
+    screen.getByRole('button', { name: /^(Demo session|Session error)$/ }),
   );
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
 }

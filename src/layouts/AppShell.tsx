@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { Brand } from '../shared/ui/Brand';
 import { DESKTOP_QUERY } from './breakpoints';
 import { MobileDrawer } from './MobileDrawer';
 import { SidebarNav } from './SidebarNav';
@@ -60,13 +61,8 @@ export function AppShell({
 
   return (
     <>
-      <div className="min-h-screen lg:pl-60" inert={isDrawerOpen}>
-        <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-6 border-r border-slate-200 bg-white p-4 lg:flex">
-          <p className="px-3 text-base font-semibold">Webhook Engine</p>
-          <SidebarNav />
-        </aside>
-
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4">
+      <div className="min-h-screen" inert={isDrawerOpen}>
+        <header className="on-ink sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-700 bg-ink-950 px-3 sm:px-5">
           <button
             ref={menuButtonRef}
             type="button"
@@ -75,22 +71,33 @@ export function AppShell({
             onClick={() => {
               setOpenedAt(locationKey);
             }}
-            className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="rounded-md p-2 text-ink-300 hover:bg-ink-800 hover:text-white lg:hidden"
           >
             <Menu aria-hidden="true" className="size-5" />
             <span className="sr-only">Open navigation</span>
           </button>
-          <div className="ml-auto flex items-center gap-4">
-            {sessionMenu}
+          <Brand className="max-sm:[&>span:last-child]:sr-only" />
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {healthIndicator}
+            {sessionMenu}
           </div>
         </header>
 
-        {banners}
+        <aside className="on-ink fixed top-16 bottom-0 left-0 hidden w-60 flex-col bg-ink-950 p-3 lg:flex">
+          <SidebarNav />
+        </aside>
 
-        <main ref={mainRef} tabIndex={-1} className="p-4 outline-none sm:p-6">
-          <Outlet />
-        </main>
+        <div className="lg:pl-60">
+          {banners}
+
+          <main
+            ref={mainRef}
+            tabIndex={-1}
+            className="mx-auto max-w-7xl p-4 outline-none sm:p-8"
+          >
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       {isDrawerOpen && <MobileDrawer id={DRAWER_ID} onClose={closeDrawer} />}

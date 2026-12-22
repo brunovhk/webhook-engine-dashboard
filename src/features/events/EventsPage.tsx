@@ -94,7 +94,7 @@ function EventStream({ live }: { live: boolean }) {
                     >
                       {event.eventType}
                     </Link>
-                    <span className="block font-mono text-xs text-slate-500">
+                    <span className="block font-mono text-xs text-slate-600">
                       {event.id.slice(0, 8)}
                     </span>
                   </th>
