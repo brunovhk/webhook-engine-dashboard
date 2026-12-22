@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { HealthIndicator } from './HealthIndicator';
 import { DESKTOP_QUERY } from './breakpoints';
 import { MobileDrawer } from './MobileDrawer';
 import { SidebarNav } from './SidebarNav';
@@ -16,9 +15,15 @@ const DRAWER_ID = 'mobile-navigation';
 
 interface AppShellProps {
   liveDemoBadge?: ReactNode;
+  healthIndicator?: ReactNode;
+  banners?: ReactNode;
 }
 
-export function AppShell({ liveDemoBadge }: AppShellProps) {
+export function AppShell({
+  liveDemoBadge,
+  healthIndicator,
+  banners,
+}: AppShellProps) {
   const { key: locationKey } = useLocation();
   // The history entry the drawer was opened on, or null while it is closed.
   const [openedAt, setOpenedAt] = useState<string | null>(null);
@@ -66,9 +71,11 @@ export function AppShell({ liveDemoBadge }: AppShellProps) {
           </button>
           <div className="ml-auto flex items-center gap-4">
             <div data-slot="live-demo-badge">{liveDemoBadge}</div>
-            <HealthIndicator />
+            {healthIndicator}
           </div>
         </header>
+
+        {banners}
 
         <main ref={mainRef} tabIndex={-1} className="p-4 outline-none sm:p-6">
           <Outlet />

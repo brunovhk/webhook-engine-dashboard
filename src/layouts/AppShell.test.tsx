@@ -1,30 +1,23 @@
-import { act, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
-import { AppProviders } from '../app/providers';
-import { routes } from '../app/router';
-
-function renderApp(path = '/') {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-  return { user: userEvent.setup(), router };
-}
+import { act, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderApp } from '../test/render';
+import { fakeBackend } from '../test/server';
 
 const heading = (name: string) =>
   screen.getByRole('heading', { level: 1, name });
 
 describe('AppShell', () => {
-  it('renders the navigation, header placeholders and overview page', () => {
+  beforeEach(() => {
+    fakeBackend({ signedIn: true });
+  });
+
+  it('renders the navigation, header and overview page', () => {
     renderApp();
 
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('link')).toHaveLength(5);
-    expect(screen.getByText('Backend status: unknown')).toBeInTheDocument();
+    expect(screen.getByText('Live demo')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Demo session' })).toBeVisible();
     expect(heading('Overview')).toBeInTheDocument();
   });
 

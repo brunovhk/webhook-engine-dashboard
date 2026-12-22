@@ -4,20 +4,44 @@ Observability, management and replay dashboard for
 [Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0`, built with
 React 19, Vite and TypeScript. **TypeScript strict mode, zero `any`.**
 
-This is an early bootstrap: the app shell, the typed API client and the
-same-origin proxy are in place; the pages are placeholders.
+The Overview page shows live delivery metrics and recent events through a demo
+cookie session. The other pages are still placeholders.
 
 ## Requirements
 
 - Node.js `^22.22.2`, `^24.15.0` or `>=26`
-- A running Webhook Engine backend (default `http://localhost:3000`)
+- A running Webhook Engine backend (default `http://localhost:3000`) with
+  `LIVE_DEMO_ENABLED=true`
 
 ## Getting started
+
+In the `webhook-engine` folder, with its `.env` filled in:
+
+```bash
+LIVE_DEMO_ENABLED=true docker compose up -d --build --wait
+docker compose exec api npx prisma db seed   # demo endpoints and history
+```
+
+Then, in this folder:
 
 ```bash
 npm ci
 npm run dev   # http://localhost:5173
 ```
+
+## Demo session
+
+The browser holds no API key. The first `401` starts a session with
+`POST /auth/demo-session` (an `HttpOnly` cookie, valid for one hour), concurrent
+requests share it and are replayed once. The dashboard stops asking when the
+demo is disabled (`404`), and waits for `Retry-After` on `429`.
+
+Signing out stops automatic renewal in that tab only: another open tab can
+start a session again, and so does a reload. Nothing about the session is kept
+in browser storage.
+
+The header polls `GET /health` every 15 seconds. With **Live** on, events are
+refreshed every 5 seconds and metrics every 10, only while the tab is visible.
 
 ## Same-origin proxy
 
