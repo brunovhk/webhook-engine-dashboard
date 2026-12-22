@@ -88,6 +88,32 @@ describe('session aware client', () => {
     expect(attempts).toBe(1);
   });
 
+  it('does not replay a stale request once someone has entered again', async () => {
+    const backend = fakeBackend();
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let attempts = 0;
+    server.use(
+      http.get(`${API}/dlq`, async () => {
+        attempts += 1;
+        await slow;
+        return backend.unauthorized();
+      }),
+    );
+    const { client, session } = await expired(backend);
+
+    const pending = client.GET('/dlq');
+    await client.GET('/events');
+    await session.signOut();
+    await session.startNew();
+    release();
+
+    expect((await pending).response.status).toBe(401);
+    expect(attempts).toBe(1);
+  });
+
   it('learns from a successful request that the session is active', async () => {
     fakeBackend({ signedIn: true });
     const { client, session } = createApi();
