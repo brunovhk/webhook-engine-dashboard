@@ -61,25 +61,26 @@ flowchart LR
 
 ## Quickstart
 
-You need Git, and Docker with Compose 2.24.4 or later. This starts the backend
-with demo data and the dashboard in front of it:
+You need Git, a POSIX shell, `openssl`, and Docker with Compose 2.24.4 or later.
+This starts the backend with demo data and the dashboard in front of it. It is
+for a first run: on an existing setup, `cp` and `sed` would replace your `.env`
+and its keys.
 
 ```bash
-git clone https://github.com/brunovhk/webhook-engine.git
-git clone https://github.com/brunovhk/webhook-engine-dashboard.git
+git clone https://github.com/brunovhk/webhook-engine.git &&
+git clone https://github.com/brunovhk/webhook-engine-dashboard.git &&
 
-cd webhook-engine
-git checkout v1.0.0
-cp .env.example .env
-sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
-sed -i "s/^SECRET_ENCRYPTION_KEY=.*/SECRET_ENCRYPTION_KEY=$(openssl rand -hex 32)/" .env
-sed -i "s/^DEMO_SESSION_SECRET=.*/DEMO_SESSION_SECRET=$(openssl rand -hex 32)/" .env
+cd webhook-engine &&
+git checkout v1.0.0 &&
+[ ! -e .env ] && cp .env.example .env &&
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env &&
+sed -i "s/^SECRET_ENCRYPTION_KEY=.*/SECRET_ENCRYPTION_KEY=$(openssl rand -hex 32)/" .env &&
+sed -i "s/^DEMO_SESSION_SECRET=.*/DEMO_SESSION_SECRET=$(openssl rand -hex 32)/" .env &&
 LIVE_DEMO_ENABLED=true TRUST_PROXY=1 \
   CORS_ORIGINS=http://localhost:8080,http://localhost:5173 \
-  docker compose up -d --build --wait
-docker compose exec api npx prisma db seed
-
-cd ../webhook-engine-dashboard
+  docker compose up -d --build --wait &&
+docker compose exec api npx prisma db seed &&
+cd ../webhook-engine-dashboard &&
 docker compose up -d --build --wait
 ```
 
