@@ -13,7 +13,9 @@ export function useSingleFlightMutation<TData, TVariables = void>(
   options: UseMutationOptions<TData, Error, TVariables>,
 ) {
   const queryClient = useQueryClient();
-  const mutationKey = [useId()];
+  const id = useId();
+  // A key of the caller's makes every user of it share the single flight.
+  const mutationKey = options.mutationKey ?? [id];
   const mutation = useMutation({ ...options, mutationKey });
 
   const mutate: typeof mutation.mutate = (...args) => {

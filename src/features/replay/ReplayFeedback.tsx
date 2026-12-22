@@ -8,9 +8,20 @@ type Result = components['schemas']['ReplayResultDto'];
 const plural = (count: number) =>
   `${String(count)} ${count === 1 ? 'delivery' : 'deliveries'}`;
 
-function Summary({ replayed, skipped, remaining }: Result) {
+function Summary({
+  replayed,
+  skipped,
+  remaining,
+  isBatch,
+}: Result & { isBatch: boolean }) {
   if (replayed + skipped + remaining === 0) {
-    return <p>Nothing left to replay: the list was out of date.</p>;
+    return (
+      <p>
+        {isBatch
+          ? 'No dead letter matched these filters.'
+          : 'Nothing left to replay: the list was out of date.'}
+      </p>
+    );
   }
   return (
     <>
@@ -56,8 +67,10 @@ function Failure({ error }: { error: Error }) {
 export function ReplayFeedback({
   data,
   error,
+  isBatch = false,
   children,
 }: {
+  isBatch?: boolean;
   data: Result | undefined;
   error: Error | null;
   children?: ReactNode;
@@ -82,7 +95,11 @@ export function ReplayFeedback({
       role="status"
       className="space-y-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
     >
-      {error ? <Failure error={error} /> : data && <Summary {...data} />}
+      {error ? (
+        <Failure error={error} />
+      ) : (
+        data && <Summary {...data} isBatch={isBatch} />
+      )}
       {children}
     </div>
   );

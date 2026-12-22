@@ -123,6 +123,8 @@ function DeadLetters({ live }: { live: boolean }) {
   const error = useStickyError(query);
   const replay = useReplay();
   const [isBatchOpen, setBatchOpen] = useState(false);
+  // The dialog shows the outcome of a batch, never that of a row.
+  const isBatch = replay.variables?.kind === 'batch';
   const { data } = query;
   const isFiltered = Object.keys(filters).length > 0;
 
@@ -149,15 +151,19 @@ function DeadLetters({ live }: { live: boolean }) {
         <Button
           onClick={() => {
             // A running replay keeps its state.
-            if (!replay.isPending) replay.reset();
+            if (!replay.isBusy) replay.reset();
             setBatchOpen(true);
           }}
         >
           Batch replay
         </Button>
       </div>
-      {!isBatchOpen && (
-        <ReplayFeedback data={replay.data} error={replay.error} />
+      {!(isBatch && isBatchOpen) && (
+        <ReplayFeedback
+          data={replay.data}
+          error={replay.error}
+          isBatch={isBatch}
+        />
       )}
       {error && (
         <ErrorState
@@ -232,7 +238,7 @@ function DeadLetters({ live }: { live: boolean }) {
                   </td>
                   <td className="px-3 py-2">
                     <Button
-                      aria-disabled={replay.isPending}
+                      aria-disabled={replay.isBusy}
                       aria-label={`Replay ${letter.eventType} ${letter.eventId.slice(0, 8)} to ${letter.endpointUrl}`}
                       onClick={() => {
                         replay.mutate({
@@ -261,9 +267,9 @@ function DeadLetters({ live }: { live: boolean }) {
       {isBatchOpen && (
         <BatchReplayDialog
           filters={filters}
-          isPending={replay.isPending}
-          data={replay.data}
-          error={replay.error}
+          isPending={replay.isBusy}
+          data={isBatch ? replay.data : undefined}
+          error={isBatch ? replay.error : null}
           onReplay={(body) => {
             replay.mutate({ kind: 'batch', body });
           }}

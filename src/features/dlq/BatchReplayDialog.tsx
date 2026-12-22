@@ -151,7 +151,7 @@ export function BatchReplayDialog({
             endpoints will be skipped.
           </p>
         )}
-        <ReplayFeedback data={data} error={error} />
+        <ReplayFeedback data={data} error={error} isBatch />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Close</Button>
           <Button type="submit" aria-disabled={isPending}>
