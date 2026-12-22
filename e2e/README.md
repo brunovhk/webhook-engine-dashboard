@@ -19,6 +19,13 @@ dashboard container first, or set `DASHBOARD_PORT`.
 | `DASHBOARD_PORT`     | Host port of the dashboard (default `8080`)    |
 | `E2E_KEEP=1`         | Leave the stacks running after the tests       |
 
+Stacks kept with `E2E_KEEP=1` are removed by the next run, or by hand:
+
+```bash
+docker compose -p webhook-dashboard-e2e down
+docker compose -p webhook-e2e down -v
+```
+
 Arguments go to Playwright, for example
 `npm run test:e2e -- --repeat-each=3 e2e/dlq.spec.ts`.
 
