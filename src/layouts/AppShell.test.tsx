@@ -19,7 +19,9 @@ describe('AppShell', () => {
     expect(
       screen.getByRole('button', { name: 'Live demo' }),
     ).toBeInTheDocument();
-    expect(heading('Overview')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Overview' }),
+    ).toBeInTheDocument();
   });
 
   it.each(['Endpoints', 'Events', 'DLQ', 'Playground', 'Overview'])(
@@ -31,7 +33,9 @@ describe('AppShell', () => {
 
       await user.click(screen.getByRole('link', { name: label }));
 
-      expect(heading(label)).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 1, name: label }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'aria-current',
         'page',

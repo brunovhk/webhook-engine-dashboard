@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAccess, useApi, useSession } from '../../core/query/api-context';
 import { Button } from '../../shared/ui/Button';
@@ -59,6 +59,8 @@ export function SessionOutlet() {
   return status === 'signing-out' ? (
     <PageStatus message="Signing out…" />
   ) : (
-    <Outlet />
+    <Suspense fallback={<PageStatus message="Loading page…" />}>
+      <Outlet />
+    </Suspense>
   );
 }

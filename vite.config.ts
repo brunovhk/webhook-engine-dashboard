@@ -8,6 +8,22 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // React and the router change rarely, so browsers keep this chunk
+          // across releases.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       // The backend CSRF check compares Origin against CORS_ORIGINS exactly,
       // so silently moving to another port would break every mutation.
