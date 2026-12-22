@@ -23,7 +23,6 @@ export function SessionSync({
       } else if (state.status === 'error' || state.status === 'unknown') {
         needsRefresh = true;
       } else if (state.status === 'signed-out') {
-        void queryClient.cancelQueries(protectedQueries);
         queryClient.removeQueries(protectedQueries);
         needsRefresh = false;
       } else if (state.status === 'active' && needsRefresh) {

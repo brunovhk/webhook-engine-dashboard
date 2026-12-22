@@ -22,6 +22,8 @@ export function createRateLimitNotifier() {
     toast.warning(`Too many requests. Try again in ${String(seconds)}s.`, {
       id: TOAST_ID,
       duration: Infinity,
+      // Otherwise the next tick would bring a closed toast back.
+      onDismiss: stop,
     });
   };
 

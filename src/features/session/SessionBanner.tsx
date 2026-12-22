@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { SessionState } from '../../core/http/session-manager';
 import { useApi, useSession } from '../../core/query/api-context';
 import { Button } from '../../shared/ui/Button';
@@ -21,10 +22,29 @@ function describe(state: SessionState): string {
   }
 }
 
+/** Whether a rate limit still forbids asking for a new session. */
+function useIsWaiting(state: SessionState): boolean {
+  const retryAt = state.status === 'rate-limited' ? state.retryAt : null;
+  const [elapsed, setElapsed] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (retryAt === null) return;
+    const timer = setTimeout(() => {
+      setElapsed(retryAt);
+    }, retryAt - Date.now());
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [retryAt]);
+
+  return retryAt !== null && retryAt !== elapsed;
+}
+
 export function SessionBanner() {
   const { session } = useApi();
   const state = useSession();
   const busy = state.status === 'signing-out';
+  const waiting = useIsWaiting(state);
 
   return (
     <section
@@ -37,7 +57,7 @@ export function SessionBanner() {
       {state.status !== 'unavailable' && (
         <div className="flex gap-2">
           <Button
-            disabled={busy}
+            aria-disabled={busy || waiting}
             onClick={() => {
               void session.startNew();
             }}
@@ -45,9 +65,9 @@ export function SessionBanner() {
             New Demo Session
           </Button>
           <Button
-            disabled={busy || state.status === 'signed-out'}
+            aria-disabled={busy || state.status === 'signed-out'}
             onClick={() => {
-              void session.signOut();
+              if (state.status !== 'signed-out') void session.signOut();
             }}
           >
             Sign Out

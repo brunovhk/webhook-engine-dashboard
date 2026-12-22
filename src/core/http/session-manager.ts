@@ -30,10 +30,14 @@ export function createSessionManager(transport: SessionTransport) {
   let state: SessionState = { status: 'unknown' };
   let generation = 0;
   let blockedUntil = 0;
+  // Whether a working session cookie is known to exist.
+  let hasSession = false;
   let inFlight: Promise<boolean> | null = null;
   const listeners = new Set<() => void>();
 
   const setState = (next: SessionState) => {
+    if (next.status === 'active') hasSession = true;
+    if (next.status === 'signed-out') hasSession = false;
     state = next;
     listeners.forEach((listener) => {
       listener();
@@ -41,6 +45,7 @@ export function createSessionManager(transport: SessionTransport) {
   };
 
   const fail = (message: string, cooldownMs: number) => {
+    hasSession = false;
     blockedUntil = Date.now() + cooldownMs;
     setState({ status: 'error', message });
   };
@@ -53,7 +58,10 @@ export function createSessionManager(transport: SessionTransport) {
       // Network failure or timeout: handled like any unexpected answer.
     }
     // A sign out that began meanwhile owns the state from here on.
-    if (state.status === 'signing-out') return false;
+    if (state.status === 'signing-out') {
+      if (response?.status === 201) hasSession = true;
+      return false;
+    }
 
     switch (response?.status) {
       case 201:
@@ -126,11 +134,13 @@ export function createSessionManager(transport: SessionTransport) {
       }
       if (status === 204) setState({ status: 'signed-out' });
       else if (status === 404) setState({ status: 'unavailable' });
-      else {
+      else if (hasSession) {
         setState({
           status: 'active',
           signOutError: 'Sign out failed. Your session is still valid.',
         });
+      } else {
+        setState({ status: 'error', message: 'Sign out failed. Try again.' });
       }
     },
 

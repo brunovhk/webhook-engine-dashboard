@@ -117,6 +117,7 @@ describe('session manager', () => {
     ['a network failure', () => Promise.reject(new TypeError('offline'))],
   ])('reports a logout that failed with %s', async (_name, failing) => {
     const { session } = setup({ end: failing });
+    await session.renew();
 
     await session.signOut();
 
@@ -124,5 +125,42 @@ describe('session manager', () => {
       status: 'active',
       signOutError: 'Sign out failed. Your session is still valid.',
     });
+  });
+
+  it.each([
+    ['before any session', undefined],
+    ['after a failed start', () => reply(502)],
+  ])('does not claim a session %s', async (_name, start) => {
+    const { session } = setup({ start, end: () => reply(502) });
+    if (start) await session.renew();
+
+    await session.signOut();
+
+    expect(session.getState()).toEqual({
+      status: 'error',
+      message: 'Sign out failed. Try again.',
+    });
+  });
+
+  it('ignores a second sign out and a new session while signing out', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session, start, end } = setup({
+      end: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const first = session.signOut();
+    await session.signOut();
+    expect(await session.startNew()).toBe(false);
+    await vi.waitFor(() => {
+      expect(end).toHaveBeenCalled();
+    });
+    finish(new Response(null, { status: 204 }));
+    await first;
+
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
   });
 });

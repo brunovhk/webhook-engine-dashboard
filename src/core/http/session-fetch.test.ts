@@ -50,6 +50,54 @@ describe('session aware client', () => {
     expect(backend.count('POST /auth/demo-session')).toBe(1);
   });
 
+  it('does not replay a stale request after signing out', async () => {
+    const backend = fakeBackend();
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let attempts = 0;
+    server.use(
+      http.get(`${API}/dlq`, async () => {
+        attempts += 1;
+        await slow;
+        return backend.unauthorized();
+      }),
+    );
+    const { client, session } = createApi();
+
+    const pending = client.GET('/dlq');
+    await client.GET('/events');
+    await session.signOut();
+    release();
+
+    expect((await pending).response.status).toBe(401);
+    expect(attempts).toBe(1);
+  });
+
+  it('learns from a successful request that the session is active', async () => {
+    fakeBackend({ signedIn: true });
+    const { client, session } = createApi();
+
+    await client.GET('/events');
+
+    expect(session.getState()).toEqual({ status: 'active' });
+  });
+
+  it('gives session calls a time limit', async () => {
+    const backend = fakeBackend();
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => AbortSignal.abort());
+    const { session } = createApi();
+
+    expect(await session.renew()).toBe(false);
+    await session.signOut();
+
+    expect(timeout.mock.calls).toEqual([[10_000], [10_000]]);
+    expect(backend.calls).toEqual([]);
+  });
+
   it('replays a request body after renewing', async () => {
     const backend = fakeBackend();
     const bodies: unknown[] = [];
