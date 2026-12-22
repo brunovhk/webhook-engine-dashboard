@@ -24,7 +24,13 @@ export function AppShell({
   healthIndicator,
   banners,
 }: AppShellProps) {
-  const { key: locationKey } = useLocation();
+  const location = useLocation();
+  const { key: locationKey } = location;
+  const locationState: unknown = location.state;
+  const hasEntered =
+    typeof locationState === 'object' &&
+    locationState !== null &&
+    'entered' in locationState;
   // The history entry the drawer was opened on, or null while it is closed.
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   // Back/forward navigation must not leave the drawer covering another page.
@@ -36,6 +42,11 @@ export function AppShell({
   const closeDrawer = useCallback(() => {
     setOpenedAt(null);
   }, []);
+
+  // Coming from the entrance, the page is where the visitor is now.
+  useEffect(() => {
+    if (hasEntered) mainRef.current?.focus();
+  }, [hasEntered]);
 
   // Restore focus after the page is no longer inert.
   useEffect(() => {

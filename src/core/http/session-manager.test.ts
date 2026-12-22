@@ -149,6 +149,7 @@ describe('session manager', () => {
     expect(session.getState()).toEqual({
       status: 'error',
       message: 'Sign out failed. Try again.',
+      signOutFailed: true,
     });
   });
 
@@ -253,6 +254,94 @@ describe('access', () => {
     session.receive('sign-out-failed');
 
     expect(session.getState()).toEqual({ status: 'active' });
+    expect(session.getAccess()).toEqual({ kind: 'in' });
+  });
+
+  it('waits on another tab even if a session arrives meanwhile', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session, end } = await admitted({
+      start: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const renewal = session.renew();
+    session.receive('signing-out');
+    finish(new Response(null, { status: 201 }));
+    expect(await renewal).toBe(false);
+    expect(session.getState().status).toBe('signing-out');
+
+    session.receive('signed-out');
+
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(session.getAccess().kind).toBe('out');
+  });
+
+  it('is decided by its own logout when two tabs sign out', async () => {
+    vi.useFakeTimers();
+    let finish: (response: Response) => void = () => undefined;
+    const { session } = await admitted({
+      end: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const own = session.signOut();
+    session.receive('signing-out');
+    session.receive('sign-out-failed');
+    expect(session.getState().status).toBe('signing-out');
+
+    await vi.advanceTimersByTimeAsync(0);
+    finish(new Response(null, { status: 204 }));
+    await own;
+    await vi.advanceTimersByTimeAsync(REMOTE_SIGN_OUT_MS);
+
+    expect(session.getState().status).toBe('signed-out');
+  });
+
+  it('stays out when another tab signs out before its logout fails', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session, end } = await admitted({
+      end: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const own = session.signOut();
+    session.receive('signed-out');
+    await vi.waitFor(() => {
+      expect(end).toHaveBeenCalled();
+    });
+    finish(new Response(null, { status: 500 }));
+    await own;
+
+    expect(session.getState().status).toBe('signed-out');
+    expect(session.getAccess().kind).toBe('out');
+  });
+
+  it('asks again for a visitor who enters while an old renewal runs', async () => {
+    const finishes: ((response: Response) => void)[] = [];
+    const { session, start } = await admitted({
+      start: () =>
+        new Promise((resolve) => {
+          finishes.push(resolve);
+        }),
+    });
+
+    const old = session.renew();
+    session.receive('signed-out');
+    const entering = session.startNew();
+    finishes[0]?.(new Response(null, { status: 201 }));
+    expect(await old).toBe(false);
+    await vi.waitFor(() => {
+      expect(start).toHaveBeenCalledTimes(2);
+    });
+    finishes[1]?.(new Response(null, { status: 201 }));
+
+    expect(await entering).toBe(true);
     expect(session.getAccess()).toEqual({ kind: 'in' });
   });
 });

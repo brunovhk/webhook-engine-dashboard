@@ -4,7 +4,7 @@ export type SessionState =
   | { status: 'unknown' | 'signing-out' | 'signed-out' | 'unavailable' }
   | { status: 'active'; signOutError?: string }
   | { status: 'rate-limited'; retryAt: number }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; signOutFailed?: true };
 
 export type SessionStatus = SessionState['status'];
 
@@ -20,8 +20,11 @@ export type Access =
 /** What one tab tells the others. */
 export type SessionMessage = 'signing-out' | 'signed-out' | 'sign-out-failed';
 
-/** Longer than a logout may take, so a tab closed midway cannot block others. */
-export const REMOTE_SIGN_OUT_MS = 15_000;
+/**
+ * Longer than a sign out may take (a renewal it waits for, then the logout), so
+ * that only a tab closed midway leaves the others waiting this long.
+ */
+export const REMOTE_SIGN_OUT_MS = 25_000;
 
 export interface SessionTransport {
   /** A protected request that neither starts nor renews a session. */
@@ -50,6 +53,10 @@ export function createSessionManager(transport: SessionTransport) {
   // Whether a working session cookie is known to exist.
   let hasSession = false;
   let inFlight: Promise<boolean> | null = null;
+  let inFlightVisit = 0;
+  let signingOutHere = false;
+  // A session that started here while another tab was signing out.
+  let lateSession = false;
   let access: Access = { kind: 'checking' };
   let probing = false;
   // Increases with every sign out, to drop answers from before it.
@@ -107,9 +114,13 @@ export function createSessionManager(transport: SessionTransport) {
       // Network failure or timeout: handled like any unexpected answer.
     }
     // A sign out that began meanwhile owns the state from here on.
-    if (state.status === 'signing-out' && !remoteTimer) {
+    if (state.status === 'signing-out') {
       // This tab's own logout waits for this answer, then ends the session.
-      if (response?.status === 201) hasSession = true;
+      // Another tab's is waited for: if it succeeds, the session is ended.
+      if (response?.status === 201) {
+        hasSession = true;
+        if (!signingOutHere) lateSession = true;
+      }
       return false;
     }
     if (startedIn !== visit) {
@@ -142,14 +153,17 @@ export function createSessionManager(transport: SessionTransport) {
 
   /** Single flight: concurrent callers share one `POST /auth/demo-session`. */
   function request(): Promise<boolean> {
-    if (inFlight) return inFlight;
+    if (inFlight && inFlightVisit === visit) return inFlight;
     if (BLOCKED.includes(state.status) || Date.now() < blockedUntil) {
       return Promise.resolve(false);
     }
-    inFlight = start().finally(() => {
-      inFlight = null;
+    // One from before a sign out cannot answer for this visit: ask after it.
+    const next = (inFlight ? inFlight.then(start) : start()).finally(() => {
+      if (inFlight === next) inFlight = null;
     });
-    return inFlight;
+    inFlight = next;
+    inFlightVisit = visit;
+    return next;
   }
 
   async function probe(): Promise<void> {
@@ -182,6 +196,7 @@ export function createSessionManager(transport: SessionTransport) {
 
   const restoreSession = () => {
     clearRemoteTimer();
+    lateSession = false;
     setState(hasSession ? { status: 'active' } : { status: 'unknown' });
   };
 
@@ -205,6 +220,8 @@ export function createSessionManager(transport: SessionTransport) {
     receive: (message: SessionMessage): void => {
       // A tab that is already outside has nothing to end.
       if (access.kind === 'out') return;
+      // This tab's own sign out is decided by its own logout.
+      if (signingOutHere && message !== 'signed-out') return;
       if (message === 'signing-out') {
         clearRemoteTimer();
         remoteTimer = setTimeout(restoreSession, REMOTE_SIGN_OUT_MS);
@@ -213,6 +230,10 @@ export function createSessionManager(transport: SessionTransport) {
         clearRemoteTimer();
         visit += 1;
         signedOut();
+        if (lateSession) {
+          lateSession = false;
+          void transport.end().catch(() => null);
+        }
       } else if (remoteTimer) {
         restoreSession();
       }
@@ -241,6 +262,8 @@ export function createSessionManager(transport: SessionTransport) {
 
     signOut: async (): Promise<void> => {
       if (state.status === 'signing-out') return;
+      const startedIn = visit;
+      signingOutHere = true;
       setState({ status: 'signing-out' });
       broadcast('signing-out');
       // Otherwise a renewal in flight could set a cookie after the logout.
@@ -251,6 +274,12 @@ export function createSessionManager(transport: SessionTransport) {
         status = (await transport.end()).status;
       } catch {
         // Reported below.
+      }
+      signingOutHere = false;
+      // Another tab's logout succeeded meanwhile: there is nothing left to do.
+      if (visit !== startedIn) {
+        signedOut();
+        return;
       }
       if (status === 204 || status === 404) {
         visit += 1;
@@ -266,7 +295,11 @@ export function createSessionManager(transport: SessionTransport) {
           signOutError: 'Sign out failed. Your session is still valid.',
         });
       } else {
-        setState({ status: 'error', message: 'Sign out failed. Try again.' });
+        setState({
+          status: 'error',
+          message: 'Sign out failed. Try again.',
+          signOutFailed: true,
+        });
       }
     },
 

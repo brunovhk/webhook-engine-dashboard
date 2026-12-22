@@ -9,7 +9,8 @@ export function SessionNotice() {
   const state = useSession();
   const waiting = useIsWaiting(state);
   const signOutFailed =
-    state.status === 'active' && state.signOutError !== undefined;
+    (state.status === 'active' && state.signOutError !== undefined) ||
+    (state.status === 'error' && state.signOutFailed === true);
   const hasProblem =
     signOutFailed ||
     state.status === 'rate-limited' ||

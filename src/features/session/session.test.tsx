@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
@@ -159,6 +159,47 @@ describe('entrance', () => {
     expect(await enterButton()).toBeInTheDocument();
   });
 
+  it('moves the focus along when entering and leaving', async () => {
+    fakeBackend();
+    const { user } = renderApp('/login');
+
+    await user.click(await enterButton());
+    await screen.findByRole('navigation', { name: 'Main' });
+    expect(screen.getByRole('main')).toHaveFocus();
+
+    await signOut(user);
+    await enterButton();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAccessibleDescription('You signed out.');
+  });
+
+  it('retries the sign out, not a session, after both failed', async () => {
+    const backend = fakeBackend({ expired: true });
+    server.use(
+      http.post(`${API}/auth/demo-session`, () => apiError(500, 'Broken')),
+      http.post(`${API}/auth/logout`, () => apiError(500, 'Broken'), {
+        once: true,
+      }),
+    );
+    const { user } = await renderSignedIn();
+    await screen.findByText('Could not start a demo session.');
+
+    await signOut(user);
+    await screen.findByText('Sign out failed. Try again.');
+    const notice = screen.getByText(
+      'Sign out failed. Try again.',
+    ).parentElement;
+    await user.click(
+      within(notice ?? document.body).getByRole('button', {
+        name: 'Try again',
+      }),
+    );
+
+    await enterButton();
+    expect(backend.count('POST /auth/logout')).toBe(1);
+  });
+
   it('closes the header menu on Escape, returning focus', async () => {
     fakeBackend({ signedIn: true });
     const { user } = await renderSignedIn();
@@ -242,11 +283,15 @@ describe('several tabs', () => {
     const { channel } = otherTab();
     await renderSignedIn('/dlq');
 
+    // While waiting on another tab, any accepted message but these two would
+    // end the wait.
+    channel.postMessage('signing-out');
+    await screen.findByText('Signing out…');
     channel.postMessage({ type: 'signed-out' });
     channel.postMessage('hello');
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    expect(screen.getByText('Signing out…')).toBeVisible();
     channel.close();
   });
 });
