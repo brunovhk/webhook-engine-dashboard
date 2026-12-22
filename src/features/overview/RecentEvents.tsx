@@ -15,7 +15,7 @@ export function RecentEvents({ events }: { events: readonly Event[] }) {
           <div className="mr-auto min-w-0">
             <Link
               to={`/events/${event.id}`}
-              className="block truncate font-mono text-sm font-medium text-brand-600 underline"
+              className="block truncate font-mono text-sm link"
             >
               {event.eventType}
             </Link>

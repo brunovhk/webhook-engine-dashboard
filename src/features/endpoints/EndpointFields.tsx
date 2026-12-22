@@ -1,3 +1,4 @@
+import { Save } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button } from '../../shared/ui/Button';
@@ -43,7 +44,7 @@ export function EndpointFields({
   return (
     <form
       noValidate
-      className="max-w-xl space-y-4"
+      className="max-w-2xl space-y-4 rounded-xl border border-slate-200 bg-white p-5"
       onSubmit={(event) =>
         void handleSubmit((values) => {
           // The button stays focusable while busy, so it can still submit.
@@ -118,7 +119,12 @@ export function EndpointFields({
         </Field>
       </div>
       <FormError error={error} />
-      <Button type="submit" aria-disabled={isPending || isDone}>
+      <Button
+        type="submit"
+        variant="primary"
+        aria-disabled={isPending || isDone}
+      >
+        <Save aria-hidden="true" />
         {isPending ? 'Saving…' : submitLabel}
       </Button>
     </form>

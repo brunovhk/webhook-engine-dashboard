@@ -216,6 +216,39 @@ describe('Overview', () => {
     });
   });
 
+  it('says when a refresh finished, even if nothing changed', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(await screen.findByText(/^Updated at /)).toBeInTheDocument();
+    expect(backend.count('GET /metrics/summary')).toBe(2);
+  });
+
+  it('does not claim an update when the refresh failed', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    server.use(
+      http.get(`${API}/metrics/summary`, () =>
+        errorBody(500, 'Unexpected failure'),
+      ),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(
+      await screen.findByText('Could not refresh.', undefined, {
+        timeout: 4000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Updated at /)).not.toBeInTheDocument();
+    // The old numbers stay on screen.
+    expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
+  });
+
   it('polls only while live and visible', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const backend = fakeBackend({ signedIn: true });

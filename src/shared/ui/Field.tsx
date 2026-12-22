@@ -31,7 +31,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
         'aria-invalid': error !== undefined,
         'aria-describedby': describedBy || undefined,
         className:
-          'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm aria-invalid:border-red-600',
+          'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm aria-invalid:border-red-600',
       })}
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">

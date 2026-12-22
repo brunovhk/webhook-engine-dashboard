@@ -1,3 +1,4 @@
+import { ShieldCheck, WandSparkles } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -181,8 +182,14 @@ export function SignatureVerifier() {
         {(props) => <input {...props} {...register('timestamp')} />}
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">Verify signature</Button>
-        <Button onClick={() => void fillSample()}>Fill with a sample</Button>
+        <Button type="submit" variant="primary">
+          <ShieldCheck aria-hidden="true" />
+          Verify signature
+        </Button>
+        <Button onClick={() => void fillSample()}>
+          <WandSparkles aria-hidden="true" />
+          Fill with a sample
+        </Button>
       </div>
       <div role="status">
         {result && isCurrent && <Verdict result={result} />}

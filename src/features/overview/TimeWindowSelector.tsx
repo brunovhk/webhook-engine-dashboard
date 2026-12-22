@@ -1,3 +1,4 @@
+import { CalendarRange } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -68,6 +69,7 @@ export function TimeWindowSelector({ value, onChange }: Props) {
             setDrafting(true);
           }}
         >
+          <CalendarRange aria-hidden="true" />
           Custom
         </Button>
       </div>

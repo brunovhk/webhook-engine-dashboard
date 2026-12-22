@@ -1,9 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { ChartBar, Radio } from 'lucide-react';
+import { RefreshButton } from './RefreshButton';
 import { lazy, Suspense, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PROTECTED_KEY } from '../../core/query/api-context';
 import { useStickyError } from '../../shared/lib/useStickyError';
-import { Button } from '../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { LiveToggle } from '../../shared/ui/LiveToggle';
 import { PageHeader } from '../../shared/ui/PageHeader';
@@ -51,13 +50,13 @@ function OverviewData({ live }: { live: boolean }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {metrics.data && (
-          <Panel title="Delivery status">
+          <Panel title="Delivery status" icon={ChartBar}>
             <Suspense fallback={<Skeleton className="h-56" />}>
               <StatusChart counts={metrics.data.deliveries} />
             </Suspense>
           </Panel>
         )}
-        <Panel title="Recent events">
+        <Panel title="Recent events" icon={Radio}>
           {eventsError && (
             <ErrorState
               message={`Could not load events. ${eventsError.message}`}
@@ -78,7 +77,6 @@ function OverviewData({ live }: { live: boolean }) {
 
 export function OverviewPage() {
   const [live, setLive] = useState(true);
-  const queryClient = useQueryClient();
 
   return (
     <div className="space-y-5">
@@ -88,16 +86,7 @@ export function OverviewPage() {
         description="Deliveries in the chosen window."
       >
         <LiveToggle live={live} onChange={setLive} />
-        <Button
-          onClick={() =>
-            void queryClient.refetchQueries({
-              queryKey: [PROTECTED_KEY],
-              type: 'active',
-            })
-          }
-        >
-          Refresh
-        </Button>
+        <RefreshButton />
       </PageHeader>
 
       <OverviewData live={live} />

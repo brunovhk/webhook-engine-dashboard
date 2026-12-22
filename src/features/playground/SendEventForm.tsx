@@ -1,3 +1,4 @@
+import { Braces, KeyRound, Send } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { ApiError } from '../../core/http/api-error';
@@ -82,10 +83,14 @@ export function SendEventForm() {
         {(props) => <input {...props} {...register('idempotencyKey')} />}
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" aria-disabled={send.isPending}>
+        <Button type="submit" variant="primary" aria-disabled={send.isPending}>
+          <Send aria-hidden="true" />
           {send.isPending ? 'Sending…' : 'Send event'}
         </Button>
-        <Button onClick={format}>Format JSON</Button>
+        <Button onClick={format}>
+          <Braces aria-hidden="true" />
+          Format JSON
+        </Button>
         <Button
           onClick={() => {
             setValue('idempotencyKey', `demo-${randomHex(8)}`, {
@@ -93,6 +98,7 @@ export function SendEventForm() {
             });
           }}
         >
+          <KeyRound aria-hidden="true" />
           Generate key
         </Button>
       </div>

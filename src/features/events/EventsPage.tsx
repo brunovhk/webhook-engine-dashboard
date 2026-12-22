@@ -1,3 +1,5 @@
+import { DataTable } from '../../shared/ui/DataTable';
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatDate } from '../../shared/lib/dates';
@@ -64,54 +66,37 @@ function EventStream({ live }: { live: boolean }) {
         />
       )}
       {data && data.data.length > 0 && (
-        <div
-          aria-busy={query.isPlaceholderData}
-          className="overflow-x-auto rounded-lg border border-slate-200 bg-white aria-busy:opacity-60"
+        <DataTable
+          caption="Events"
+          columns={COLUMNS}
+          busy={query.isPlaceholderData}
         >
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Events</caption>
-            <thead className="border-b border-slate-200 text-slate-600">
-              <tr>
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="px-3 py-2 font-medium"
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.data.map((event) => (
-                <tr key={event.id}>
-                  <th scope="row" className="px-3 py-2 font-normal">
-                    <Link
-                      to={`/events/${event.id}`}
-                      state={{ search: params.toString() }}
-                      className="text-indigo-700 underline"
-                    >
-                      {event.eventType}
-                    </Link>
-                    <span className="block font-mono text-xs text-slate-600">
-                      {event.id.slice(0, 8)}
-                    </span>
-                  </th>
-                  <td className="px-3 py-2">
-                    <EventStatusBadge status={event.status} />
-                  </td>
-                  <td className="px-3 py-2">{event.deliveries.length}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <time dateTime={event.createdAt}>
-                      {formatDate(event.createdAt)}
-                    </time>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          {data.data.map((event) => (
+            <tr key={event.id}>
+              <th scope="row" className="font-normal">
+                <Link
+                  to={`/events/${event.id}`}
+                  state={{ search: params.toString() }}
+                  className="font-mono link"
+                >
+                  {event.eventType}
+                </Link>
+                <span className="block font-mono text-xs text-slate-600">
+                  {event.id.slice(0, 8)}
+                </span>
+              </th>
+              <td>
+                <EventStatusBadge status={event.status} />
+              </td>
+              <td>{event.deliveries.length}</td>
+              <td className="whitespace-nowrap">
+                <time dateTime={event.createdAt}>
+                  {formatDate(event.createdAt)}
+                </time>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
       )}
       {data && (
         <Pagination
@@ -130,12 +115,12 @@ export function EventsPage() {
   return (
     <div className="space-y-4">
       <title>Events · Webhook Engine</title>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">
-          Events
-        </h1>
+      <PageHeader
+        title="Events"
+        description="Every event received, with how its deliveries went."
+      >
         <LiveToggle live={live} onChange={setLive} />
-      </div>
+      </PageHeader>
       <EventStream live={live} />
     </div>
   );

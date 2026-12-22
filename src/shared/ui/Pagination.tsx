@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from './Button';
 import { EmptyState } from './feedback';
 
@@ -19,6 +20,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
           if (page > 1) onChange(page - 1);
         }}
       >
+        <ChevronLeft aria-hidden="true" />
         Previous
       </Button>
       <span className="text-sm text-slate-600">
@@ -31,6 +33,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
         }}
       >
         Next
+        <ChevronRight aria-hidden="true" />
       </Button>
     </nav>
   );

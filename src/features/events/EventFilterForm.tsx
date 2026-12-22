@@ -1,3 +1,4 @@
+import { Funnel, X } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -108,13 +109,17 @@ export function EventFilterForm({
         )}
       </Field>
       <div className="flex items-end gap-2">
-        <Button type="submit">Apply filters</Button>
+        <Button type="submit">
+          <Funnel aria-hidden="true" />
+          Apply filters
+        </Button>
         <Button
           onClick={() => {
             reset(toValues({}));
             onApply({});
           }}
         >
+          <X aria-hidden="true" />
           Clear
         </Button>
       </div>

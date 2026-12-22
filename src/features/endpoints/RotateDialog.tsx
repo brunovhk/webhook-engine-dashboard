@@ -1,3 +1,4 @@
+import { KeyRound } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -78,7 +79,8 @@ export function RotateDialog({
           >
             Cancel
           </Button>
-          <Button type="submit" aria-disabled={isPending}>
+          <Button type="submit" variant="primary" aria-disabled={isPending}>
+            <KeyRound aria-hidden="true" />
             {isPending ? 'Rotating…' : 'Rotate'}
           </Button>
         </div>

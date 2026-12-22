@@ -36,7 +36,7 @@ export function MobileDrawer({ id, onClose }: MobileDrawerProps) {
     <div className="fixed inset-0 z-40 lg:hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-slate-900/40"
+        className="absolute inset-0 bg-ink-950/60"
         onClick={onClose}
       />
       <div
