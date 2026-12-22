@@ -26,6 +26,8 @@ docker compose -p webhook-dashboard-e2e down
 docker compose -p webhook-e2e down -v
 ```
 
+Every test runs on desktop and mobile Chromium.
+
 Arguments go to Playwright, for example
 `npm run test:e2e -- --repeat-each=3 e2e/dlq.spec.ts`.
 
