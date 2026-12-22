@@ -7,12 +7,16 @@ import { ActiveBadge, ReadOnlyBadge } from './EndpointStatus';
 import { formatRateLimit } from './format';
 import { useEndpoints } from './queries';
 
+const MAX_PAGE = 1_000_000;
 const COLUMNS = ['URL', 'Event types', 'Status', 'Timeout', 'Rate limit'];
 
 function EndpointTable() {
   const [params, setParams] = useSearchParams();
   const requested = Number(params.get('page'));
-  const page = Number.isInteger(requested) && requested > 0 ? requested : 1;
+  // The backend rejects pages beyond its own maximum.
+  const isPage =
+    Number.isInteger(requested) && requested > 0 && requested <= MAX_PAGE;
+  const page = isPage ? requested : 1;
   const query = useEndpoints(page);
   const error = useStickyError(query);
   const { data } = query;
@@ -110,9 +114,9 @@ function EndpointTable() {
       {data && data.meta.totalPages > 1 && (
         <nav aria-label="Pagination" className="flex items-center gap-3">
           <Button
-            disabled={page <= 1}
+            aria-disabled={page <= 1}
             onClick={() => {
-              goTo(page - 1);
+              if (page > 1) goTo(page - 1);
             }}
           >
             Previous
@@ -121,9 +125,9 @@ function EndpointTable() {
             Page {page} of {data.meta.totalPages}
           </span>
           <Button
-            disabled={page >= data.meta.totalPages}
+            aria-disabled={page >= data.meta.totalPages}
             onClick={() => {
-              goTo(page + 1);
+              if (page < data.meta.totalPages) goTo(page + 1);
             }}
           >
             Next

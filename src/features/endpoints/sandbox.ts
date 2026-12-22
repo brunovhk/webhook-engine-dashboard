@@ -1,3 +1,5 @@
+import { parseUrl } from '../../shared/lib/parseUrl';
+
 /** The backend's `SANDBOX_BASE_URL` in its Compose file. */
 export const DEFAULT_SANDBOX_ORIGIN = 'http://api:3000';
 
@@ -16,7 +18,7 @@ const PATHS = SANDBOX_RECEIVERS.map((name) => `/sandbox/receiver/${name}`);
  */
 export function sandboxOrigin(urls: readonly string[]): string {
   for (const value of urls) {
-    const url = URL.parse(value);
+    const url = parseUrl(value);
     if (url && PATHS.includes(url.pathname)) return url.origin;
   }
   return DEFAULT_SANDBOX_ORIGIN;

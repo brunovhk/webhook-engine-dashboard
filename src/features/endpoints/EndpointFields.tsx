@@ -44,7 +44,12 @@ export function EndpointFields({
     <form
       noValidate
       className="max-w-xl space-y-4"
-      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      onSubmit={(event) =>
+        void handleSubmit((values) => {
+          // The button stays focusable while busy, so it can still submit.
+          if (!isPending && !isDone) onSubmit(values);
+        })(event)
+      }
     >
       <Field label="URL" error={errors.url?.message}>
         {(control) => <input type="url" {...control} {...register('url')} />}
@@ -113,7 +118,7 @@ export function EndpointFields({
         </Field>
       </div>
       <FormError error={error} />
-      <Button type="submit" disabled={isPending || isDone}>
+      <Button type="submit" aria-disabled={isPending || isDone}>
         {isPending ? 'Saving…' : submitLabel}
       </Button>
     </form>

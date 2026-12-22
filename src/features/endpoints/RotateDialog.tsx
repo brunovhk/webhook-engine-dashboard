@@ -51,7 +51,7 @@ export function RotateDialog({
         className="mt-3 space-y-4"
         onSubmit={(event) =>
           void handleSubmit(({ gracePeriodSeconds }) => {
-            onConfirm(Number(gracePeriodSeconds));
+            if (!isPending) onConfirm(Number(gracePeriodSeconds));
           })(event)
         }
       >
@@ -70,10 +70,15 @@ export function RotateDialog({
         </Field>
         <FormError error={error} />
         <div className="flex justify-end gap-2">
-          <Button disabled={isPending} onClick={onCancel}>
+          <Button
+            aria-disabled={isPending}
+            onClick={() => {
+              if (!isPending) onCancel();
+            }}
+          >
             Cancel
           </Button>
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" aria-disabled={isPending}>
             {isPending ? 'Rotating…' : 'Rotate'}
           </Button>
         </div>

@@ -72,6 +72,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
   const guarded = (action: () => void) => ({
     'aria-disabled': readOnly,
     'aria-describedby': readOnly ? READ_ONLY_NOTE : undefined,
+    title: readOnly ? 'Read-only demo endpoint' : undefined,
     onClick: () => {
       if (!readOnly) action();
     },
@@ -139,17 +140,18 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button
-              disabled={remove.isPending}
+              aria-disabled={remove.isPending}
               onClick={() => {
-                setDialog(null);
+                if (!remove.isPending) setDialog(null);
               }}
             >
               Cancel
             </Button>
             <Button
               className="text-red-700"
-              disabled={remove.isPending}
+              aria-disabled={remove.isPending}
               onClick={() => {
+                if (remove.isPending) return;
                 remove.mutate(undefined, {
                   onSuccess: () => {
                     void Promise.resolve(

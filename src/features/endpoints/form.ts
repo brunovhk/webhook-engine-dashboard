@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { components } from '../../core/api/schema.gen';
+import { parseUrl } from '../../shared/lib/parseUrl';
 
 type Endpoint = components['schemas']['EndpointResponseDto'];
 type CreateBody = components['schemas']['CreateEndpointDto'];
@@ -27,7 +28,7 @@ const optionalInteger = (min: number, max: number) =>
   z.union([z.literal(''), integer(min, max)]);
 
 function isHttpUrl(value: string): boolean {
-  const url = URL.parse(value);
+  const url = parseUrl(value);
   return (
     url !== null &&
     ['http:', 'https:'].includes(url.protocol) &&

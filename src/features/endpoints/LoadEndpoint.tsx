@@ -19,7 +19,8 @@ export function LoadEndpoint({
   const query = useEndpoint(id);
   const error = useStickyError(query);
 
-  if (error instanceof ApiError && error.status === 404) {
+  // 400 is the answer to an id that is not a UUID.
+  if (error instanceof ApiError && [400, 404].includes(error.status)) {
     return (
       <>
         <EmptyState message="This endpoint does not exist or was deleted." />
