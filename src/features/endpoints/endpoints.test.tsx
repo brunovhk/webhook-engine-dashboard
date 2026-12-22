@@ -4,7 +4,7 @@ import {
   onlineManager,
   type QueryClient,
 } from '@tanstack/react-query';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as queryClientModule from '../../core/query/query-client';
 import { endpoint, protectedEndpoint } from '../../test/fixtures';
@@ -767,5 +767,90 @@ describe('requests that cannot succeed', () => {
     await router.navigate('/endpoints');
     expect(router.state.location.pathname).toBe('/endpoints');
     onlineManager.setOnline(true);
+  });
+});
+
+describe('a backend that stops answering reads', () => {
+  const hang = () =>
+    http.get(`${API}/endpoints/:id`, async () => {
+      await delay('infinite');
+      return HttpResponse.json(endpoint);
+    });
+
+  it('does not keep a failed rotation pending', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp(detail);
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    server.use(
+      hang(),
+      http.post(`${API}/endpoints/:id/rotate-secret`, () =>
+        apiError(409, 'The secret was rotated concurrently'),
+      ),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('concurrently');
+  });
+
+  it('does not keep a saved edit on the form', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.patch(`${API}/endpoints/:id`, () => HttpResponse.json(endpoint)),
+      http.get(`${API}/endpoints`, async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      }),
+    );
+    const { router, user } = renderApp(`${detail}/edit`);
+    await user.type(
+      await screen.findByLabelText('Description (optional)'),
+      '!',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(detail);
+    });
+  });
+});
+
+describe('what the pages show over time', () => {
+  it('fills the edit form with what the server has now', async () => {
+    fakeBackend({ signedIn: true });
+    const { router, user } = renderApp(detail);
+    await screen.findByRole('button', { name: 'Edit' });
+    server.use(
+      http.get(`${API}/endpoints/:id`, () =>
+        HttpResponse.json({ ...endpoint, isActive: false }),
+      ),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(await screen.findByLabelText('Active')).not.toBeChecked();
+    expect(router.state.location.pathname).toBe(`${detail}/edit`);
+  });
+
+  it('drops the grace notice when the period ends', async () => {
+    fakeBackend({ signedIn: true });
+    const graceEnd = new Date(Date.now() + 600).toISOString();
+    server.use(
+      http.get(`${API}/endpoints/:id`, () =>
+        HttpResponse.json({ ...endpoint, previousSecretExpiresAt: graceEnd }),
+      ),
+    );
+    renderApp(detail);
+    await screen.findByText(/keeps signing until/);
+
+    await waitFor(
+      () => {
+        expect(screen.queryByText(/keeps signing until/)).toBeNull();
+      },
+      { timeout: 2000 },
+    );
   });
 });

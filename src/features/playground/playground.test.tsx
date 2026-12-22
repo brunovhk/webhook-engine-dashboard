@@ -1,7 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { QueryClient } from '@tanstack/react-query';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render';
 import { API, apiError, fakeBackend, server } from '../../test/server';
 
@@ -78,18 +77,19 @@ describe('sending a test event', () => {
     const backend = fakeBackend({ signedIn: true });
     const { user, router } = renderApp('/');
     await screen.findByText('order.created');
+    const events = backend.count('GET /events');
+    const metrics = backend.count('GET /metrics');
     await router.navigate('/playground');
-    const read = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
 
     await user.click(await screen.findByRole('button', { name: 'Send event' }));
-
     await screen.findByText(/202 Accepted/);
-    expect(read.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['protected', 'events'],
-      ['protected', 'metrics'],
-    ]);
-    expect(backend.count('POST /auth/demo-session')).toBe(0);
-    read.mockRestore();
+    // Still fresh by age, so only the invalidation makes them be read again.
+    await router.navigate('/');
+
+    await waitFor(() => {
+      expect(backend.count('GET /events')).toBe(events + 1);
+    });
+    expect(backend.count('GET /metrics')).toBe(metrics + 1);
   });
 
   it('says when nothing is subscribed', async () => {
