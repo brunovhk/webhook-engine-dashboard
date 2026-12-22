@@ -1,0 +1,19 @@
+# The dashboard alone. It joins the network of a running Webhook Engine stack.
+name: webhook-engine-dashboard
+
+services:
+  dashboard:
+    build: .
+    image: ${DASHBOARD_IMAGE:-webhook-engine-dashboard:local}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://api:3000}
+    ports:
+      - '127.0.0.1:${DASHBOARD_PORT:-8080}:8080'
+    networks:
+      - engine
+
+networks:
+  engine:
+    external: true
+    name: ${WEBHOOK_ENGINE_NETWORK:-webhook-engine_default}
