@@ -19,7 +19,11 @@ export interface EventFilters {
   to?: string;
 }
 
-const isDate = (value: string) => !Number.isNaN(Date.parse(value));
+// As this app writes them: looser forms can be out of a date input's range.
+// The backend fails on the year zero.
+const isDate = (value: string) =>
+  z.iso.datetime({ offset: true }).safeParse(value).success &&
+  !value.startsWith('0000');
 
 /** The filters of the URL that the backend accepts; the others are ignored. */
 export function readFilters(params: URLSearchParams): EventFilters {

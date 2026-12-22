@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Link,
   useLocation,
@@ -40,6 +40,8 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
   const endpoints = useEndpointOptions().data?.data ?? [];
   const { event, attempts, deliveries, status, statusFailed, meta } = data;
   const payload = JSON.stringify(event.payload, null, 2);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const lastPage = Math.max(meta.totalPages, 1);
 
   const urlOf = (endpointId: string) =>
     attempts.find((attempt) => attempt.endpointId === endpointId)
@@ -95,32 +97,40 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Deliveries</h3>
+          <h3 ref={heading} tabIndex={-1} className="font-semibold">
+            Deliveries
+          </h3>
           {canReplay && (
             <Button
-              aria-disabled={replay.isPending}
+              aria-disabled={replay.isBusy}
               onClick={() => {
                 send();
               }}
             >
-              {replay.isPending ? 'Replaying…' : 'Replay all failed'}
+              {replay.isBusy ? 'Replaying…' : 'Replay all failed'}
             </Button>
           )}
         </div>
         <ReplayFeedback data={replay.data} error={replay.error}>
           {replay.data && replay.data.replayed > 0 && (
             <p>
-              New attempts appear once they finish, on the{' '}
-              <button
-                type="button"
-                className="underline"
-                onClick={() => {
-                  goTo(Math.max(meta.totalPages, 1));
-                }}
-              >
-                last page of attempts
-              </button>
-              .
+              {page === lastPage ? (
+                'New attempts appear in the timeline below as they finish.'
+              ) : (
+                <>
+                  New attempts appear once they finish, on the{' '}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => {
+                      goTo(lastPage);
+                    }}
+                  >
+                    last page of attempts
+                  </button>
+                  .
+                </>
+              )}
             </p>
           )}
         </ReplayFeedback>
@@ -129,7 +139,15 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
             {deliveries === null
               ? 'The status of each delivery is unavailable.'
               : 'The statuses below may be out of date.'}
-            <Button onClick={onRetry}>Reload statuses</Button>
+            <Button
+              onClick={() => {
+                // The button goes away once the statuses load.
+                heading.current?.focus();
+                onRetry();
+              }}
+            >
+              Reload statuses
+            </Button>
           </p>
         )}
         {deliveries?.length === 0 && (
@@ -155,7 +173,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
                 <DeliveryStatusBadge status={delivery.status} />
                 {isReplayable(delivery.status) && (
                   <Button
-                    aria-disabled={replay.isPending}
+                    aria-disabled={replay.isBusy}
                     aria-label={`Replay to ${urlOf(delivery.endpointId)}`}
                     onClick={() => {
                       send(delivery.endpointId);
@@ -204,7 +222,7 @@ function useLastInspection(latest: Inspection | undefined) {
     const known = seen?.view;
     const view =
       latest.deliveries === null && known?.deliveries
-        ? { ...latest, deliveries: known.deliveries, status: known.status }
+        ? { ...latest, deliveries: known.deliveries }
         : latest;
     setSeen({ source: latest, view });
   }
