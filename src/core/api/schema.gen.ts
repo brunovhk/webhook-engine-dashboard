@@ -337,12 +337,12 @@ export interface components {
              * @default true
              * @example true
              */
-            isActive: boolean;
+            isActive?: boolean;
             /**
              * @default 10000
              * @example 10000
              */
-            timeoutMs: number;
+            timeoutMs?: number;
             /** @example 100 */
             rateLimitMax?: number | null;
             /** @example 60000 */
@@ -471,7 +471,7 @@ export interface components {
              * @default 86400
              * @example 86400
              */
-            gracePeriodSeconds: number;
+            gracePeriodSeconds?: number;
         };
         CreateEventDto: {
             /** @example order.created */
@@ -743,7 +743,7 @@ export interface components {
              * @default 100
              * @example 100
              */
-            limit: number;
+            limit?: number;
         };
         ReceiverResponseDto: {
             /** @example true */

@@ -17,6 +17,12 @@ describe('generated schema', () => {
     >();
   });
 
+  it('keeps fields with a default optional in requests', () => {
+    expectTypeOf<
+      components['schemas']['ReplayDeadLettersDto']['limit']
+    >().toEqualTypeOf<number | undefined>();
+  });
+
   it('keeps the idempotency key optional', () => {
     type Header = operations['EventsController_create']['parameters']['header'];
     expectTypeOf<NonNullable<Header>>().toEqualTypeOf<{
