@@ -57,4 +57,12 @@ done
 server=$(headers / | grep -i '^server:')
 [[ $server != *[0-9]* ]] || fail 'the server version is shown'
 [ "$(docker exec "$container" id -u)" != 0 ] || fail 'runs as root'
+for upstream in http://api:3000/ http://api:3000/v1 'api:3000' ''; do
+  if timeout 20 docker run --rm -e API_UPSTREAM="$upstream" "$image" \
+    nginx -t >/dev/null 2>&1; then
+    fail "the upstream '$upstream' was accepted"
+  fi
+done
+docker run --rm -e API_UPSTREAM=https://api.internal "$image" nginx -t \
+  >/dev/null 2>&1 || fail 'a valid upstream was refused'
 echo 'smoke: ok'
