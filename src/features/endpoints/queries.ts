@@ -17,6 +17,11 @@ type UpdateBody = components['schemas']['UpdateEndpointDto'];
 
 export const PAGE_SIZE = 20;
 
+/*
+ * Mutation callbacks do not return the invalidation: the mutation would stay
+ * pending until the refetches end, and those have no timeout.
+ */
+
 const ENDPOINTS = [PROTECTED_KEY, 'endpoints'] as const;
 const listKey = (page: number) => [...ENDPOINTS, 'list', page] as const;
 const detailKey = (id: string) => [...ENDPOINTS, 'detail', id] as const;
@@ -36,7 +41,7 @@ export function useEndpoints(page: number) {
   });
 }
 
-export function useEndpoint(id: string) {
+export function useEndpoint(id: string, { fresh = false } = {}) {
   const { client } = useApi();
   return useQuery({
     queryKey: detailKey(id),
@@ -44,6 +49,7 @@ export function useEndpoint(id: string) {
       unwrap(
         client.GET('/endpoints/{id}', { params: { path: { id } }, signal }),
       ),
+    ...(fresh && { refetchOnMount: 'always' as const }),
   });
 }
 
@@ -68,7 +74,9 @@ export function useCreateEndpoint(
       onSecret(secret, endpoint.id);
       return endpoint;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ENDPOINTS });
+    },
   });
 }
 
@@ -90,7 +98,9 @@ export function useRotateSecret(
       onSecret(secret);
       return endpoint;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ENDPOINTS });
+    },
   });
 }
 
@@ -108,7 +118,7 @@ export function useUpdateEndpoint(id: string) {
       ),
     onSuccess: (endpoint) => {
       queryClient.setQueryData(detailKey(id), endpoint);
-      return queryClient.invalidateQueries({ queryKey: ENDPOINTS });
+      void queryClient.invalidateQueries({ queryKey: ENDPOINTS });
     },
   });
 }
@@ -134,7 +144,8 @@ export function useDeleteEndpoint(id: string) {
       if (!response.ok) throw toApiError(response, error);
     },
     // Only the lists: refetching the deleted endpoint would answer 404.
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [...ENDPOINTS, 'list'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...ENDPOINTS, 'list'] });
+    },
   });
 }

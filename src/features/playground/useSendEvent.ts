@@ -27,11 +27,11 @@ export function useSendEvent() {
         replayed: response.headers.get('Idempotent-Replayed') === 'true',
       };
     },
-    onSuccess: () =>
-      Promise.all(
-        ['events', 'metrics'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [PROTECTED_KEY, key] }),
-        ),
-      ),
+    // Not returned: the form must not wait for the refetches.
+    onSuccess: () => {
+      for (const key of ['events', 'metrics']) {
+        void queryClient.invalidateQueries({ queryKey: [PROTECTED_KEY, key] });
+      }
+    },
   });
 }
