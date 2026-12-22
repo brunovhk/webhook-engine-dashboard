@@ -38,3 +38,6 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Odd minors are Nginx mainline. A new stable line is taken by hand.
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ['version-update:semver-minor']

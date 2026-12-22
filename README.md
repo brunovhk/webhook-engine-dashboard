@@ -65,6 +65,9 @@ For another port, set `DASHBOARD_PORT` or copy
 - `TRUST_PROXY=1` lets the backend rate limit demo sessions by client address.
   Behind Docker's NAT, visitors may still share one address. A second proxy in
   front needs the Nginx configuration and `TRUST_PROXY` adjusted.
+- `API_UPSTREAM` is meant to be plain HTTP on a private network. An `https`
+  origin needs a publicly trusted certificate, and receives the dashboard's
+  host name in `Host`.
 - The backend's own published port bypasses the proxy, and with `TRUST_PROXY=1`
   a direct caller can claim any address. Do not expose it publicly.
 - Nginx adds a Content-Security-Policy, and does not forward `/api/docs`.

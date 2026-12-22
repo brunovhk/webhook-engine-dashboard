@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine3.25 AS build
+FROM node:24.24.0-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -6,7 +6,7 @@ COPY . .
 RUN npm run build
 
 # Runs as an unprivileged user and listens on 8080.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine
 # Where /api/ is forwarded: scheme, host and port only.
 ENV API_UPSTREAM=http://api:3000
 # Lets Nginx resolve the upstream at request time, and limits what the
