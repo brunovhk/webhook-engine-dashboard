@@ -1,7 +1,8 @@
 {
   "name": "webhook-engine-dashboard",
   "private": true,
-  "version": "0.5.0-rc.1",
+  "license": "MIT",
+  "version": "1.0.0",
   "description": "Observability, management and replay dashboard for Webhook Engine",
   "type": "module",
   "engines": {
