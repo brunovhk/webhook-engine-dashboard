@@ -1,8 +1,8 @@
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyMetrics, eventList } from '../../test/fixtures';
+import { emptyMetrics, eventList, metrics } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, fakeBackend, server, signOut } from '../../test/server';
 import { EVENTS_INTERVAL_MS, METRICS_INTERVAL_MS } from './queries';
@@ -247,6 +247,41 @@ describe('Overview', () => {
     expect(screen.queryByText(/^Updated at /)).not.toBeInTheDocument();
     // The old numbers stay on screen.
     expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
+  });
+
+  it('does not claim an update while offline', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(await screen.findByText('Could not refresh.')).toBeInTheDocument();
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+  });
+
+  it('ignores a second click while refreshing', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    server.use(
+      http.get(`${API}/metrics/summary`, async () => {
+        backend.calls.push('slow metrics');
+        await delay(200);
+        return HttpResponse.json(metrics);
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Refreshing…' }));
+
+    expect(await screen.findByText(/^Updated at /)).toBeInTheDocument();
+    expect(backend.count('slow metrics')).toBe(1);
   });
 
   it('polls only while live and visible', async () => {

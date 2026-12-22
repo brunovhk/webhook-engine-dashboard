@@ -63,21 +63,8 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col-reverse lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <main className="flex min-h-screen flex-col lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <title>Sign in · Webhook Engine</title>
-      <div className="on-ink flex flex-col justify-center gap-10 bg-linear-to-br from-ink-950 to-ink-900 px-6 py-10 sm:px-12">
-        <Brand className="max-lg:hidden" />
-        <div className="max-w-xl space-y-3">
-          <p className="text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
-            Follow every webhook from the event to your endpoint.
-          </p>
-          <p className="text-base text-ink-300">
-            Watch deliveries, inspect each attempt and replay what failed.
-          </p>
-        </div>
-        <EventPath />
-      </div>
-
       <div className="flex flex-1 items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm space-y-5">
           <div className="space-y-2">
@@ -128,6 +115,19 @@ export function LoginPage() {
             The session is an HttpOnly cookie: this page never holds an API key.
           </p>
         </div>
+      </div>
+
+      <div className="on-ink flex flex-col justify-center gap-10 bg-linear-to-br from-ink-950 to-ink-900 px-6 py-10 sm:px-12 lg:order-first">
+        <Brand className="max-lg:hidden" />
+        <div className="max-w-xl space-y-3">
+          <p className="text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
+            Follow every webhook from the event to your endpoint.
+          </p>
+          <p className="text-base text-ink-300">
+            Watch deliveries, inspect each attempt and replay what failed.
+          </p>
+        </div>
+        <EventPath />
       </div>
     </main>
   );

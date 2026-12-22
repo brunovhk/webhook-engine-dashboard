@@ -20,8 +20,8 @@
   --color-brand-700: #115e59;
   --color-canvas: #f4f6fa;
 
-  --animate-travel: travel 3.2s ease-in-out infinite;
-  --animate-travel-down: travel-down 3.2s ease-in-out infinite;
+  --animate-travel: travel 1.6s ease-in-out 2;
+  --animate-travel-down: travel-down 1.6s ease-in-out 2;
 
   @keyframes travel {
     0% {
@@ -68,10 +68,27 @@
 html {
   color-scheme: light;
   accent-color: var(--color-brand-600);
+  /* What is scrolled to must not stop under the sticky header. */
+  scroll-padding-top: 5rem;
 }
 
-/* Tailwind leaves buttons with the arrow cursor. */
+body {
+  @apply bg-canvas text-slate-900 antialiased;
+}
+
+/* In the base layer, so that `outline-none` and `outline-*` can override. */
 @layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  /* On navy the darker teal would not be seen. */
+  .on-ink :focus-visible {
+    outline-color: var(--color-signal);
+  }
+
+  /* Tailwind leaves buttons with the arrow cursor. */
   button:not(:disabled),
   select:not(:disabled),
   summary,
@@ -80,18 +97,4 @@ html {
   label:has(input[type='checkbox']) {
     cursor: pointer;
   }
-}
-
-body {
-  @apply bg-canvas text-slate-900 antialiased;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 2px;
-}
-
-/* On navy the darker teal would not be seen. */
-.on-ink :focus-visible {
-  outline-color: var(--color-signal);
 }

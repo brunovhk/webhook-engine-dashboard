@@ -1,5 +1,4 @@
 import { CornerDownRight, RotateCw } from 'lucide-react';
-import { cn } from '../../shared/lib/cn';
 
 const STEPS = [
   { name: 'API', detail: 'POST /events' },
@@ -24,11 +23,9 @@ export function EventPath() {
                 className="relative ml-6 block h-5 w-0.5 bg-ink-700 xl:ml-0 xl:h-0.5 xl:w-6"
               >
                 <span
-                  className={cn(
-                    'absolute -left-[3px] size-2 rounded-full bg-signal opacity-0 motion-safe:animate-travel-down xl:-top-[3px] xl:left-0 xl:motion-safe:animate-travel',
-                    index === 2 && '[animation-delay:0.8s]',
-                    index === 3 && '[animation-delay:1.6s]',
-                  )}
+                  className="absolute -left-[3px] size-2 rounded-full bg-signal opacity-0 motion-safe:animate-travel-down xl:-top-[3px] xl:left-0 xl:motion-safe:animate-travel"
+                  // Inline: the animation shorthand would reset a delay class.
+                  style={{ animationDelay: `${String((index - 1) * 0.8)}s` }}
                 />
               </span>
             )}
