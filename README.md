@@ -27,7 +27,8 @@ dashboard only calls its own origin. The dev and preview servers forward
 
 The backend also checks the `Origin` of every cookie-authenticated mutation, so
 `CORS_ORIGINS` must include `http://localhost:5173` (its default). Both servers
-refuse to start on another port.
+use that port and fail, rather than pick another one, when it is busy. If you
+pass `--port`, add that origin to `CORS_ORIGINS`.
 
 Copy `.env.example` to `.env.local` to override the defaults.
 
@@ -46,6 +47,10 @@ OPENAPI_URL=http://localhost:3100/docs-json npm run api:generate
 # Regenerate the types from the committed snapshot
 npm run api:types
 ```
+
+A few fields are declared as untyped objects by the backend's Swagger metadata.
+`scripts/openapi-overrides.mjs` corrects them during generation and fails on any
+new one.
 
 ## Scripts
 
