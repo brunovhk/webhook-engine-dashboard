@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../../core/api/schema.gen';
-import { toApiError } from '../../core/http/api-error';
+import { MUTATION_TIMEOUT_MS, toApiError } from '../../core/http/api-error';
 import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
 
 interface SendEventInput {
@@ -18,6 +18,7 @@ export function useSendEvent() {
           header: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
         },
         body,
+        signal: AbortSignal.timeout(MUTATION_TIMEOUT_MS),
       });
       if (!response.ok || !data) throw toApiError(response, error);
       return {

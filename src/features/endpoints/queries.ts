@@ -5,7 +5,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { components } from '../../core/api/schema.gen';
-import { toApiError, unwrap } from '../../core/http/api-error';
+import {
+  MUTATION_TIMEOUT_MS,
+  toApiError,
+  unwrap,
+} from '../../core/http/api-error';
 import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
 
 type CreateBody = components['schemas']['CreateEndpointDto'];
@@ -56,12 +60,15 @@ export function useCreateEndpoint(
   return useMutation({
     mutationFn: async (body: CreateBody) => {
       const { secret, ...endpoint } = await unwrap(
-        client.POST('/endpoints', { body }),
+        client.POST('/endpoints', {
+          body,
+          signal: AbortSignal.timeout(MUTATION_TIMEOUT_MS),
+        }),
       );
       onSecret(secret, endpoint.id);
       return endpoint;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
   });
 }
 
@@ -77,12 +84,13 @@ export function useRotateSecret(
         client.POST('/endpoints/{id}/rotate-secret', {
           params: { path: { id } },
           body: { gracePeriodSeconds },
+          signal: AbortSignal.timeout(MUTATION_TIMEOUT_MS),
         }),
       );
       onSecret(secret);
       return endpoint;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ENDPOINTS }),
   });
 }
 
@@ -92,7 +100,11 @@ export function useUpdateEndpoint(id: string) {
   return useMutation({
     mutationFn: (body: UpdateBody) =>
       unwrap(
-        client.PATCH('/endpoints/{id}', { params: { path: { id } }, body }),
+        client.PATCH('/endpoints/{id}', {
+          params: { path: { id } },
+          body,
+          signal: AbortSignal.timeout(MUTATION_TIMEOUT_MS),
+        }),
       ),
     onSuccess: (endpoint) => {
       queryClient.setQueryData(detailKey(id), endpoint);
@@ -117,6 +129,7 @@ export function useDeleteEndpoint(id: string) {
       // 204 has no body, so `unwrap` does not apply.
       const { error, response } = await client.DELETE('/endpoints/{id}', {
         params: { path: { id } },
+        signal: AbortSignal.timeout(MUTATION_TIMEOUT_MS),
       });
       if (!response.ok) throw toApiError(response, error);
     },

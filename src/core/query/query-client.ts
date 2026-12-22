@@ -28,7 +28,8 @@ export function createQueryClient({
           failures < 1 && !(error instanceof ApiError && error.status < 500),
       },
       // The server may have applied a mutation before the failure.
-      mutations: { retry: false },
+      // `always`: offline, a mutation must fail now, not be sent later.
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

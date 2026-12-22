@@ -36,6 +36,9 @@ export function toApiError(response: Response, body: unknown): ApiError {
   );
 }
 
+/** Long enough for any answer; a user must never wait forever. */
+export const MUTATION_TIMEOUT_MS = 30_000;
+
 interface ApiResult<T> {
   data?: T;
   error?: unknown;

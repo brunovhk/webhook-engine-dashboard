@@ -3,7 +3,13 @@ import { ApiError } from '../../core/http/api-error';
 /** The failure of a submitted request, with every message the backend sent. */
 export function FormError({ error }: { error: Error | null }) {
   if (!error) return null;
-  const messages = error instanceof ApiError ? error.messages : [error.message];
+  // Anything but an answer of the backend: offline, a timeout, a lost reply.
+  const messages =
+    error instanceof ApiError
+      ? error.messages
+      : [
+          'Could not reach the backend. The request may or may not have been applied.',
+        ];
 
   return (
     <div
