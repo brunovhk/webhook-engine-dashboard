@@ -40,6 +40,14 @@ describe('createApiProxy', () => {
     const [[pattern, options] = []] = Object.entries(proxy);
 
     expect(pattern).toBe('^/api/');
+    const anyFunction: unknown = expect.any(Function);
+    // Exact shape: adding `headers` here could override the browser's Origin
+    // and break the backend CSRF check.
+    expect(options).toStrictEqual({
+      target: 'http://localhost:3000',
+      changeOrigin: true,
+      rewrite: anyFunction,
+    });
     expect(options?.rewrite('/api/events?page=2')).toBe('/events?page=2');
   });
 });
