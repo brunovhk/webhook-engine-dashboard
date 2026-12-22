@@ -86,6 +86,16 @@ export function fakeBackend({
       record(request);
       return state.signedIn ? HttpResponse.json(eventList) : unauthorized();
     }),
+    // Walking through every page reaches the queue; its tests bring their own.
+    http.get(`${API}/dlq`, ({ request }) => {
+      record(request);
+      return state.signedIn
+        ? HttpResponse.json({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+          })
+        : unauthorized();
+    }),
   );
 
   const endpoints = [endpoint, protectedEndpoint];
