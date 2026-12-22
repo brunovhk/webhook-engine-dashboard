@@ -1,0 +1,2509 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "At least one dependency is unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check PostgreSQL and Redis connectivity",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/auth/demo-session": {
+      "post": {
+        "operationId": "AuthController_createDemoSession",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSessionResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demo disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "example": 30
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a cookie session for the demo tenant",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Bad origin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demo disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End the current demo session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/endpoints": {
+      "post": {
+        "operationId": "EndpointsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEndpointDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndpointWithSecretResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Register a webhook endpoint",
+        "tags": [
+          "endpoints"
+        ]
+      },
+      "get": {
+        "operationId": "EndpointsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndpointListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List webhook endpoints",
+        "tags": [
+          "endpoints"
+        ]
+      }
+    },
+    "/endpoints/{id}": {
+      "get": {
+        "operationId": "EndpointsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndpointResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Get a webhook endpoint",
+        "tags": [
+          "endpoints"
+        ]
+      },
+      "patch": {
+        "operationId": "EndpointsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEndpointDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndpointResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, for instance on a protected demo endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Update a webhook endpoint",
+        "tags": [
+          "endpoints"
+        ]
+      },
+      "delete": {
+        "operationId": "EndpointsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, for instance on a protected demo endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delete an endpoint, keeping its history",
+        "tags": [
+          "endpoints"
+        ]
+      }
+    },
+    "/endpoints/{id}/rotate-secret": {
+      "post": {
+        "operationId": "EndpointsController_rotateSecret",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateSecretDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndpointWithSecretResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, for instance on a protected demo endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Rotate the signing secret",
+        "tags": [
+          "endpoints"
+        ]
+      }
+    },
+    "/events": {
+      "post": {
+        "operationId": "EventsController_create",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Makes the request safe to retry: the same key and payload returns the original event, the same key with another payload is a conflict. 1 to 255 characters, unique per tenant.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "order-1042"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replay of an earlier request with the same key",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "Always `true` on this response",
+                "schema": {
+                  "type": "string",
+                  "example": "true"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponseDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "example": 30
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Ingest an event and fan it out to endpoints",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "ObservabilityController_listEvents",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "endpointId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "order.created",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "DELIVERED",
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "PROCESSING",
+                "DELIVERED",
+                "PARTIALLY_FAILED",
+                "FAILED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-01-31T23:59:59.000Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List events",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
+    "/events/{id}/attempts": {
+      "get": {
+        "operationId": "ObservabilityController_findAttempts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttemptsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delivery attempt history of an event",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
+    "/dlq": {
+      "get": {
+        "operationId": "ObservabilityController_listDeadLetters",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "endpointId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "order.created",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetterListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "List dead-lettered deliveries",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
+    "/metrics/summary": {
+      "get": {
+        "operationId": "ObservabilityController_summarize",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Defaults to 24 hours before `to`",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2026-01-02T00:00:00.000Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Delivery metrics of the tenant",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
+    "/events/{id}/replay": {
+      "post": {
+        "operationId": "ReplayController_replayEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "example": 30
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Replay the failed deliveries of an event",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/dlq/replay": {
+      "post": {
+        "operationId": "ReplayController_replayDeadLetters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayDeadLettersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or revoked API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again",
+                "schema": {
+                  "type": "integer",
+                  "example": 30
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "summary": "Replay dead-lettered deliveries in bulk",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/sandbox/receiver/ok": {
+      "post": {
+        "operationId": "SandboxController_ok",
+        "parameters": [
+          {
+            "name": "X-Webhook-Endpoint-Id",
+            "in": "header",
+            "description": "The endpoint whose secret signed the request",
+            "schema": {
+              "type": "string",
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
+            "description": "Signature over the raw body: `t=<unix seconds>,v1=<hex HMAC>`",
+            "schema": {
+              "type": "string",
+              "example": "t=1767225600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiverResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify the signature and accept",
+        "tags": [
+          "sandbox"
+        ]
+      }
+    },
+    "/sandbox/receiver/flaky": {
+      "post": {
+        "operationId": "SandboxController_flaky",
+        "parameters": [
+          {
+            "name": "X-Webhook-Endpoint-Id",
+            "in": "header",
+            "description": "The endpoint whose secret signed the request",
+            "schema": {
+              "type": "string",
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
+            "description": "Signature over the raw body: `t=<unix seconds>,v1=<hex HMAC>`",
+            "schema": {
+              "type": "string",
+              "example": "t=1767225600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd"
+            }
+          },
+          {
+            "name": "x-webhook-endpoint-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-webhook-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiverResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fail the first attempts of each event",
+        "tags": [
+          "sandbox"
+        ]
+      }
+    },
+    "/sandbox/receiver/always-fail": {
+      "post": {
+        "operationId": "SandboxController_alwaysFail",
+        "parameters": [
+          {
+            "name": "X-Webhook-Endpoint-Id",
+            "in": "header",
+            "description": "The endpoint whose secret signed the request",
+            "schema": {
+              "type": "string",
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
+            "description": "Signature over the raw body: `t=<unix seconds>,v1=<hex HMAC>`",
+            "schema": {
+              "type": "string",
+              "example": "t=1767225600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Missing or invalid signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Always respond 500",
+        "tags": [
+          "sandbox"
+        ]
+      }
+    },
+    "/sandbox/receiver/slow": {
+      "post": {
+        "operationId": "SandboxController_slow",
+        "parameters": [
+          {
+            "name": "X-Webhook-Endpoint-Id",
+            "in": "header",
+            "description": "The endpoint whose secret signed the request",
+            "schema": {
+              "type": "string",
+              "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+            }
+          },
+          {
+            "name": "X-Webhook-Signature",
+            "in": "header",
+            "description": "Signature over the raw body: `t=<unix seconds>,v1=<hex HMAC>`",
+            "schema": {
+              "type": "string",
+              "example": "t=1767225600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd"
+            }
+          },
+          {
+            "name": "delayMs",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 15000,
+              "example": 15000,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiverResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Respond after a delay",
+        "tags": [
+          "sandbox"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Webhook Engine",
+    "description": "Receives events, signs them and delivers them to your webhook endpoints, with\nretries, rate limits, a dead-letter queue and manual replay.\n\n## Authentication\nSend your key in the `X-API-Key` header. Every route except `/health`, the\ndemo session and the sandbox receivers needs it. In live demo mode a browser\ncan use the `demo_session` cookie instead.\n\n## Sending events\n`POST /events` fans an event out to every active endpoint subscribed to its\ntype (or to `*`). Add an `Idempotency-Key` header to make retries safe.\n\n## What your endpoint receives\nA `POST` with a JSON body `{ id, type, createdAt, data }` and these headers:\n\n| Header | Meaning |\n|---|---|\n| `X-Webhook-Id` | The event id. Deliveries are at-least-once: deduplicate on it. |\n| `X-Webhook-Timestamp` | Unix seconds when the delivery was signed. |\n| `X-Webhook-Signature` | `t=<timestamp>,v1=<hex>`; two `v1` values appear while a secret is rotating. |\n| `X-Webhook-Endpoint-Id` | The endpoint the delivery is for. |\n\nThe signature is an HMAC-SHA256 of `<timestamp>.<raw body>` with the endpoint\nsecret. Verify it over the raw bytes, compare in constant time and reject old\ntimestamps.\n\n## Errors\nEvery error has the same body: `{ statusCode, message, error }`. Rate limited\nrequests also carry a `Retry-After` header.",
+    "version": "1.0.0",
+    "contact": {},
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "tags": [
+    {
+      "name": "endpoints",
+      "description": "Register and manage webhook endpoints"
+    },
+    {
+      "name": "events",
+      "description": "Ingest events"
+    },
+    {
+      "name": "observability",
+      "description": "Event history, attempts, dead letters and metrics"
+    },
+    {
+      "name": "replay",
+      "description": "Replay failed and dead-lettered deliveries"
+    },
+    {
+      "name": "sandbox",
+      "description": "Built-in receivers to try the engine"
+    },
+    {
+      "name": "auth",
+      "description": "Cookie sessions for the live demo"
+    },
+    {
+      "name": "health",
+      "description": "Liveness and dependency checks"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "api-key": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "schemas": {
+      "HealthChecksDto": {
+        "type": "object",
+        "properties": {
+          "postgres": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "example": "up"
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "example": "up"
+          }
+        },
+        "required": [
+          "postgres",
+          "redis"
+        ]
+      },
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "example": "ok"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/HealthChecksDto"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ]
+      },
+      "DemoSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "number",
+            "example": 3600,
+            "description": "Session lifetime in seconds. The session is in the cookie."
+          }
+        },
+        "required": [
+          "expiresInSeconds"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "message": {
+            "description": "A message, or the list of validation messages",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "eventType must be a string"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error"
+        ]
+      },
+      "CreateEndpointDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          },
+          "description": {
+            "type": "object",
+            "example": "Order notifications",
+            "nullable": true
+          },
+          "eventTypes": {
+            "example": [
+              "order.created",
+              "payment.failed"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          },
+          "timeoutMs": {
+            "type": "number",
+            "example": 10000,
+            "default": 10000
+          },
+          "rateLimitMax": {
+            "type": "object",
+            "example": 100,
+            "nullable": true
+          },
+          "rateLimitWindowMs": {
+            "type": "object",
+            "example": 60000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "url",
+          "eventTypes"
+        ]
+      },
+      "EndpointWithSecretResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Order events"
+          },
+          "eventTypes": {
+            "example": [
+              "order.created"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "isProtectedDemo": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "type": "number",
+            "example": 10000
+          },
+          "rateLimitMax": {
+            "type": "number",
+            "nullable": true,
+            "example": 100
+          },
+          "rateLimitWindowMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 60000
+          },
+          "previousSecretExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "secret": {
+            "type": "string",
+            "example": "whsec_<shown-once>",
+            "description": "Returned only on creation and rotation."
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "description",
+          "eventTypes",
+          "isActive",
+          "isProtectedDemo",
+          "timeoutMs",
+          "rateLimitMax",
+          "rateLimitWindowMs",
+          "previousSecretExpiresAt",
+          "createdAt",
+          "updatedAt",
+          "secret"
+        ]
+      },
+      "EndpointResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Order events"
+          },
+          "eventTypes": {
+            "example": [
+              "order.created"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "isProtectedDemo": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "type": "number",
+            "example": 10000
+          },
+          "rateLimitMax": {
+            "type": "number",
+            "nullable": true,
+            "example": 100
+          },
+          "rateLimitWindowMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 60000
+          },
+          "previousSecretExpiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "description",
+          "eventTypes",
+          "isActive",
+          "isProtectedDemo",
+          "timeoutMs",
+          "rateLimitMax",
+          "rateLimitWindowMs",
+          "previousSecretExpiresAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "EndpointListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndpointResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateEndpointDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          },
+          "description": {
+            "type": "object",
+            "example": "Order notifications",
+            "nullable": true
+          },
+          "eventTypes": {
+            "example": [
+              "*"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": false
+          },
+          "timeoutMs": {
+            "type": "number",
+            "example": 5000
+          },
+          "rateLimitMax": {
+            "type": "object",
+            "example": 100,
+            "nullable": true
+          },
+          "rateLimitWindowMs": {
+            "type": "object",
+            "example": 60000,
+            "nullable": true
+          }
+        }
+      },
+      "RotateSecretDto": {
+        "type": "object",
+        "properties": {
+          "gracePeriodSeconds": {
+            "type": "number",
+            "example": 86400,
+            "default": 86400,
+            "description": "How long the previous secret keeps signing. 0 revokes it."
+          }
+        }
+      },
+      "CreateEventDto": {
+        "type": "object",
+        "properties": {
+          "eventType": {
+            "type": "string",
+            "example": "order.created"
+          },
+          "payload": {
+            "type": "object",
+            "example": {
+              "orderId": "ord_123",
+              "total": 4200
+            }
+          }
+        },
+        "required": [
+          "eventType",
+          "payload"
+        ]
+      },
+      "EventResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "DELIVERED",
+              "PARTIALLY_FAILED",
+              "FAILED"
+            ],
+            "example": "PENDING"
+          },
+          "deliveries": {
+            "type": "number",
+            "example": 2,
+            "description": "Endpoints the event fans out to"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "deliveries"
+        ]
+      },
+      "DeliverySummaryDto": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "DEAD_LETTERED"
+            ],
+            "example": "SUCCESS"
+          },
+          "attemptCount": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "endpointId",
+          "status",
+          "attemptCount"
+        ]
+      },
+      "EventListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "eventType": {
+            "type": "string",
+            "example": "order.created"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "DELIVERED",
+              "PARTIALLY_FAILED",
+              "FAILED"
+            ],
+            "example": "DELIVERED"
+          },
+          "payload": {
+            "type": "object",
+            "example": {
+              "orderId": "ord_123"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "order-1"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliverySummaryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "status",
+          "payload",
+          "idempotencyKey",
+          "createdAt",
+          "deliveries"
+        ]
+      },
+      "EventListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "EventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "eventType": {
+            "type": "string",
+            "example": "order.created"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "DELIVERED",
+              "PARTIALLY_FAILED",
+              "FAILED"
+            ],
+            "example": "DELIVERED"
+          },
+          "payload": {
+            "type": "object",
+            "example": {
+              "orderId": "ord_123"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "order-1"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "status",
+          "payload",
+          "idempotencyKey",
+          "createdAt"
+        ]
+      },
+      "EventAttemptDto": {
+        "type": "object",
+        "properties": {
+          "attemptNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "DEAD_LETTERED"
+            ],
+            "example": "FAILED"
+          },
+          "httpStatusCode": {
+            "type": "number",
+            "nullable": true,
+            "example": 500
+          },
+          "latencyMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 84
+          },
+          "responseBodySnippet": {
+            "type": "string",
+            "nullable": true,
+            "example": "Internal error"
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true,
+            "example": "HTTP 500"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "endpointId": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "endpointUrl": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          }
+        },
+        "required": [
+          "attemptNumber",
+          "status",
+          "httpStatusCode",
+          "latencyMs",
+          "responseBodySnippet",
+          "errorMessage",
+          "startedAt",
+          "completedAt",
+          "endpointId",
+          "endpointUrl"
+        ]
+      },
+      "EventAttemptsResponseDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/EventDto"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventAttemptDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "event",
+          "attempts",
+          "meta"
+        ]
+      },
+      "AttemptDto": {
+        "type": "object",
+        "properties": {
+          "attemptNumber": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "DEAD_LETTERED"
+            ],
+            "example": "FAILED"
+          },
+          "httpStatusCode": {
+            "type": "number",
+            "nullable": true,
+            "example": 500
+          },
+          "latencyMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 84
+          },
+          "responseBodySnippet": {
+            "type": "string",
+            "nullable": true,
+            "example": "Internal error"
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true,
+            "example": "HTTP 500"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "example": "2026-01-15T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "attemptNumber",
+          "status",
+          "httpStatusCode",
+          "latencyMs",
+          "responseBodySnippet",
+          "errorMessage",
+          "startedAt",
+          "completedAt"
+        ]
+      },
+      "DeadLetterDto": {
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "eventId": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "eventType": {
+            "type": "string",
+            "example": "order.created"
+          },
+          "endpointId": {
+            "type": "string",
+            "example": "0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44"
+          },
+          "endpointUrl": {
+            "type": "string",
+            "example": "https://hooks.example.com/webhooks"
+          },
+          "attemptCount": {
+            "type": "number",
+            "example": 5
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true,
+            "example": "HTTP 500"
+          },
+          "deadLetteredAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "lastAttempt": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttemptDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "deliveryId",
+          "eventId",
+          "eventType",
+          "endpointId",
+          "endpointUrl",
+          "attemptCount",
+          "failureReason",
+          "deadLetteredAt",
+          "lastAttempt"
+        ]
+      },
+      "DeadLetterListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeadLetterDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DeliveryCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 100
+          },
+          "succeeded": {
+            "type": "number",
+            "example": 95
+          },
+          "failed": {
+            "type": "number",
+            "example": 1
+          },
+          "deadLettered": {
+            "type": "number",
+            "example": 2
+          },
+          "pending": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "total",
+          "succeeded",
+          "failed",
+          "deadLettered",
+          "pending"
+        ]
+      },
+      "MetricsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-15T12:00:00.000Z"
+          },
+          "deliveries": {
+            "$ref": "#/components/schemas/DeliveryCountsDto"
+          },
+          "successRate": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.9694,
+            "description": "Share of finished deliveries; null when none has finished"
+          },
+          "failureRate": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.0306
+          },
+          "averageLatencyMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 120
+          },
+          "queueDepth": {
+            "type": "number",
+            "example": 2,
+            "description": "Pending deliveries right now"
+          },
+          "dlqCount": {
+            "type": "number",
+            "example": 2,
+            "description": "Dead-lettered deliveries in total"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "deliveries",
+          "successRate",
+          "failureRate",
+          "averageLatencyMs",
+          "queueDepth",
+          "dlqCount"
+        ]
+      },
+      "ReplayEventDto": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+          }
+        }
+      },
+      "ReplayResultDto": {
+        "type": "object",
+        "properties": {
+          "replayed": {
+            "type": "number",
+            "example": 3,
+            "description": "Deliveries queued again"
+          },
+          "skipped": {
+            "type": "number",
+            "example": 0,
+            "description": "Left alone because the endpoint is disabled or deleted"
+          },
+          "remaining": {
+            "type": "number",
+            "example": 0,
+            "description": "Still eligible, beyond the limit"
+          }
+        },
+        "required": [
+          "replayed",
+          "skipped",
+          "remaining"
+        ]
+      },
+      "ReplayDeadLettersDto": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "example": "7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11"
+          },
+          "eventType": {
+            "type": "string",
+            "example": "order.created"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z",
+            "description": "Deliveries created at or after this time"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-31T23:59:59.000Z",
+            "description": "Deliveries created at or before this time"
+          },
+          "limit": {
+            "type": "number",
+            "example": 100,
+            "default": 100
+          }
+        }
+      },
+      "ReceiverResponseDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "received"
+        ]
+      }
+    }
+  }
+}
