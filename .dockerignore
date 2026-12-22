@@ -12,3 +12,4 @@ test-results
 backend
 *.log
 docs
+assets
