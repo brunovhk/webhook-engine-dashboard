@@ -210,4 +210,20 @@ describe('signature verifier', () => {
       'export function verifyWebhook',
     );
   });
+
+  it('says so when the timestamp is ahead of the clock', async () => {
+    const { user } = await open();
+    await user.click(
+      screen.getByRole('button', { name: 'Fill with a sample' }),
+    );
+
+    await user.clear(screen.getByLabelText('X-Webhook-Signature'));
+    await user.type(
+      screen.getByLabelText('X-Webhook-Signature'),
+      `t=${String(Math.floor(Date.now() / 1000) + 900)},v1=00`,
+    );
+    await user.click(screen.getByRole('button', { name: 'Verify signature' }));
+
+    expect(await screen.findByText(/s in the future/)).toBeVisible();
+  });
 });

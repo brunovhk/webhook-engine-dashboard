@@ -1,5 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { focusManager, type QueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  onlineManager,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as queryClientModule from '../../core/query/query-client';
@@ -485,7 +489,9 @@ describe('while a request is on its way', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await user.click(cancel);
     const dialog = screen.getByRole('dialog');
     if (!(dialog instanceof HTMLDialogElement)) throw new Error('No dialog');
     dialog.close();
@@ -518,7 +524,9 @@ describe('while a request is on its way', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Rotate' }));
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await user.click(cancel);
     const dialog = screen.getByRole('dialog');
     if (!(dialog instanceof HTMLDialogElement)) throw new Error('No dialog');
     dialog.close();
@@ -579,7 +587,9 @@ describe('while a request is on its way', () => {
     await waitFor(() => {
       expect(submit).toHaveTextContent('Create endpoint');
     });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    await user.click(submit);
+    expect(posts).toBe(1);
   });
 });
 
@@ -710,5 +720,52 @@ describe('editing against a changing endpoint', () => {
       expect(router.state.location.pathname).toBe(detail);
     });
     expect(patches).toBe(0);
+  });
+});
+
+describe('requests that cannot succeed', () => {
+  it.each([
+    [400, 'Validation failed (uuid is expected)'],
+    [404, 'Endpoint not found'],
+  ])('shows a %i as a missing endpoint', async (status, message) => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/endpoints/:id`, () => apiError(status, message)),
+    );
+    renderApp('/endpoints/abc');
+
+    expect(await screen.findByText(/does not exist/)).toBeVisible();
+  });
+
+  it.each(['1e20', '-1', 'x'])('reads page=%s as the first', async (page) => {
+    const backend = fakeBackend({ signedIn: true });
+    renderApp(`/endpoints?page=${page}`);
+
+    await screen.findByRole('table');
+    expect(backend.calls).toContain('GET /endpoints?page=1&limit=20');
+  });
+
+  it('fails a rotation at once when offline, and allows leaving', async () => {
+    fakeBackend({ signedIn: true });
+    const { router, user } = renderApp(detail);
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, () =>
+        HttpResponse.error(),
+      ),
+    );
+    onlineManager.setOnline(false);
+
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not reach the backend',
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await router.navigate('/endpoints');
+    expect(router.state.location.pathname).toBe('/endpoints');
+    onlineManager.setOnline(true);
   });
 });
