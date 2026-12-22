@@ -325,7 +325,7 @@ export interface components {
             /** @example https://hooks.example.com/webhooks */
             url: string;
             /** @example Order notifications */
-            description?: Record<string, never> | null;
+            description?: string | null;
             /**
              * @example [
              *       "order.created",
@@ -344,9 +344,9 @@ export interface components {
              */
             timeoutMs: number;
             /** @example 100 */
-            rateLimitMax?: Record<string, never> | null;
+            rateLimitMax?: number | null;
             /** @example 60000 */
-            rateLimitWindowMs?: Record<string, never> | null;
+            rateLimitWindowMs?: number | null;
         };
         EndpointWithSecretResponseDto: {
             /** @example 7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11 */
@@ -449,7 +449,7 @@ export interface components {
             /** @example https://hooks.example.com/webhooks */
             url?: string;
             /** @example Order notifications */
-            description?: Record<string, never> | null;
+            description?: string | null;
             /**
              * @example [
              *       "*"
@@ -461,9 +461,9 @@ export interface components {
             /** @example 5000 */
             timeoutMs?: number;
             /** @example 100 */
-            rateLimitMax?: Record<string, never> | null;
+            rateLimitMax?: number | null;
             /** @example 60000 */
-            rateLimitWindowMs?: Record<string, never> | null;
+            rateLimitWindowMs?: number | null;
         };
         RotateSecretDto: {
             /**
@@ -482,7 +482,9 @@ export interface components {
              *       "total": 4200
              *     }
              */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
         };
         EventResponseDto: {
             /** @example 0e8f7a52-9b0a-4d6a-9c1b-3a8c1f2d7e44 */
@@ -524,7 +526,9 @@ export interface components {
              *       "orderId": "ord_123"
              *     }
              */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /** @example order-1 */
             idempotencyKey: string | null;
             /**
@@ -553,7 +557,9 @@ export interface components {
              *       "orderId": "ord_123"
              *     }
              */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /** @example order-1 */
             idempotencyKey: string | null;
             /**
