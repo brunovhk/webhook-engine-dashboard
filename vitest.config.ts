@@ -13,6 +13,13 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/core/api/schema.gen.ts', 'src/test/**', 'src/**/*.test.*'],
+      // A little under the current numbers, so that a real drop fails.
+      thresholds: {
+        statements: 92,
+        branches: 90,
+        functions: 92,
+        lines: 93,
+      },
     },
   },
 });
