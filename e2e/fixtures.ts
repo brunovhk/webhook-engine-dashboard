@@ -11,6 +11,14 @@ export const receiverUrl = (receiver: Receiver): string =>
 /** An event type no other test, or earlier run, has used. */
 export const uniqueType = (): string => `e2e.${randomBytes(6).toString('hex')}`;
 
+/** The number on an Overview card, or -1 while there is none. */
+export async function kpi(page: Page, label: string): Promise<number> {
+  const card = page.locator('dl > div').filter({ hasText: label });
+  if ((await card.count()) === 0) return -1;
+  const text = await card.locator('dd span').first().innerText();
+  return Number(text.replace(/\D/g, ''));
+}
+
 const created = z.object({ id: z.string() });
 const endpointList = z.object({
   data: z.array(

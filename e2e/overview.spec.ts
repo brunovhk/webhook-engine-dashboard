@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, kpi, test } from './fixtures';
 
 test('starts a demo session by itself and shows the seeded data', async ({
   page,
@@ -16,13 +16,12 @@ test('starts a demo session by itself and shows the seeded data', async ({
     'Backend status: healthy',
   );
 
-  // Totals grow with every run, so only that there is something.
-  const total = page
-    .locator('dl > div')
-    .filter({ hasText: 'Total deliveries' })
-    .locator('dd span')
-    .first();
-  await expect(total).toHaveText(/^[1-9][\d,.]*$/);
+  // Totals grow with every run, but never below what the seed alone holds:
+  // 11 deliveries and 4 dead letters. The tests replay their own.
+  await expect
+    .poll(() => kpi(page, 'Total deliveries'))
+    .toBeGreaterThanOrEqual(11);
+  await expect.poll(() => kpi(page, 'DLQ count')).toBeGreaterThanOrEqual(4);
 
   const chart = page.locator('section').filter({ hasText: 'Delivery status' });
   await expect(chart.locator('svg').first()).toBeVisible();
