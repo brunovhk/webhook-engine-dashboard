@@ -46,7 +46,9 @@ export function useHealth() {
 
   // A failed refetch keeps the previous data, so the error wins.
   let status: BackendStatus = 'checking';
-  if (query.isError) status = 'unreachable';
+  const refetchingAfterFailure =
+    query.data === undefined && query.errorUpdateCount > 0;
+  if (query.isError || refetchingAfterFailure) status = 'unreachable';
   else if (query.data) {
     status = query.data.status === 'ok' ? 'ok' : 'degraded';
   }

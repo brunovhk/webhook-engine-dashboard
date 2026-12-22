@@ -1,4 +1,4 @@
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -54,6 +54,46 @@ describe('backend health', () => {
 
     expect(await status('unreachable')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('cannot be reached');
+  });
+
+  it('stays unreachable while retrying after a failure at load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/health`, () => new HttpResponse(null, { status: 502 })),
+    );
+    renderApp();
+    expect(await status('unreachable')).toBeInTheDocument();
+
+    server.use(
+      http.get(`${API}/health`, () => new Promise<never>(() => undefined)),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(HEALTH_INTERVAL_MS));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('cannot be reached');
+    expect(screen.queryByText('checking', { selector: 'p' })).toBeNull();
+  });
+
+  it('gives the health check a time limit', async () => {
+    fakeBackend({ signedIn: true });
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => AbortSignal.abort());
+    renderApp();
+
+    expect(await status('unreachable')).toBeInTheDocument();
+    expect(timeout).toHaveBeenCalledWith(5000);
+  });
+
+  it('keeps checking when the browser says it is offline', async () => {
+    fakeBackend({ signedIn: true });
+    onlineManager.setOnline(false);
+    try {
+      renderApp();
+      expect(await status('healthy')).toBeInTheDocument();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('does not poll while the tab is hidden', async () => {

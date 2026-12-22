@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyMetrics, eventList } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, fakeBackend, server } from '../../test/server';
-import { METRICS_INTERVAL_MS } from './queries';
+import { EVENTS_INTERVAL_MS, METRICS_INTERVAL_MS } from './queries';
 
 /** The value shown next to a KPI label. */
 async function kpi(label: string) {
@@ -251,5 +251,170 @@ describe('Overview', () => {
     await vi.waitFor(() => {
       expect(metricsCalls()).toBe(4);
     });
+  });
+
+  const never = () => new Promise<never>(() => undefined);
+
+  it('keeps the errors in place while polling after a failure at load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.get(`${API}/metrics/summary`, () => errorBody(403, 'No metrics')),
+      http.get(`${API}/events`, () => errorBody(403, 'No events')),
+    );
+    renderApp();
+    await screen.findByText(/No metrics/);
+    await screen.findByText(/No events/);
+
+    server.use(
+      http.get(`${API}/metrics/summary`, never),
+      http.get(`${API}/events`, never),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(METRICS_INTERVAL_MS));
+
+    expect(screen.getByText(/No metrics/)).toBeInTheDocument();
+    expect(screen.getByText(/No events/)).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /Loading/ })).toBeNull();
+  });
+
+  it('stops asking while signing out and forgets the old data', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const backend = fakeBackend({ signedIn: true });
+    let finishLogout: () => void = () => undefined;
+    server.use(
+      http.post(`${API}/auth/logout`, async () => {
+        await new Promise<void>((resolve) => {
+          finishLogout = resolve;
+        });
+        backend.state.signedIn = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    await screen.findByText('order.created');
+    const signOut = screen.getByRole('button', { name: 'Sign Out' });
+
+    await user.click(signOut);
+    const before = backend.calls.filter((call) => !call.includes('health'));
+    await act(() => vi.advanceTimersByTimeAsync(METRICS_INTERVAL_MS * 3));
+    expect(backend.calls.filter((call) => !call.includes('health'))).toEqual(
+      before,
+    );
+    expect(signOut).toHaveFocus();
+    act(() => {
+      finishLogout();
+    });
+    await screen.findByText(/You signed out/);
+
+    server.use(
+      http.get(`${API}/metrics/summary`, never),
+      http.get(`${API}/events`, never),
+    );
+    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+
+    expect(
+      await screen.findByRole('status', { name: 'Loading metrics' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Total deliveries')).not.toBeInTheDocument();
+    expect(screen.queryByText('order.created')).not.toBeInTheDocument();
+  });
+
+  it('does not restart requests that wait for a new session', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+    await screen.findByText(/You signed out/);
+    backend.calls.length = 0;
+
+    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+    await kpi('Total deliveries');
+    await screen.findByText('order.created');
+
+    // At most the rejected request and its replay for each query.
+    expect(backend.count('GET /metrics/summary')).toBeLessThanOrEqual(2);
+    expect(backend.count('GET /events')).toBeLessThanOrEqual(2);
+  });
+
+  it('reloads failed data as soon as a session can be started', async () => {
+    fakeBackend();
+    server.use(
+      http.post(`${API}/auth/demo-session`, () => errorBody(500, 'Broken')),
+    );
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('checkbox', { name: 'Live' }));
+    await screen.findByText('Could not start a demo session.');
+    await screen.findByText(/Could not load metrics/);
+
+    server.resetHandlers();
+    fakeBackend();
+    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+
+    expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
+  });
+
+  it('polls events, and with Live off ignores window focus', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    await screen.findByText('order.created');
+    const events = () => backend.count('GET /events');
+
+    await act(() => vi.advanceTimersByTimeAsync(EVENTS_INTERVAL_MS));
+    expect(events()).toBe(2);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Live' }));
+    await act(() => vi.advanceTimersByTimeAsync(METRICS_INTERVAL_MS));
+    act(() => {
+      focusManager.setFocused(false);
+    });
+    act(() => {
+      focusManager.setFocused(undefined);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(events()).toBe(2);
+    expect(backend.count('GET /metrics/summary')).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await vi.waitFor(() => {
+      expect(events()).toBe(3);
+    });
+  });
+
+  it('closes the custom range when the URL goes back to the default', async () => {
+    fakeBackend({ signedIn: true });
+    const { router } = renderApp(
+      '/?window=custom&from=2026-01-01T00:00:00.000Z&to=2026-01-02T00:00:00.000Z',
+    );
+    expect(await screen.findByLabelText('From')).not.toHaveValue('');
+
+    await act(() => router.navigate('/'));
+
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Last 24h' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('keeps a closed rate limit toast closed, with the button unavailable', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBackend();
+    server.use(
+      http.post(`${API}/auth/demo-session`, () => errorBody(429, 'Slow down')),
+    );
+    const { user } = renderApp();
+    await screen.findByText(/Too many requests\./);
+    const button = screen.getByRole('button', { name: 'New Demo Session' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Close toast' }));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByText(/Too many requests\./)).not.toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(button).toHaveAttribute('aria-disabled', 'false');
   });
 });

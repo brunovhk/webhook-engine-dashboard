@@ -27,20 +27,25 @@ interface Props {
 }
 
 export function TimeWindowSelector({ value, onChange }: Props) {
-  const [showCustom, setShowCustom] = useState(value.preset === 'custom');
+  // Opened by the button but not applied yet. An applied range is in the URL.
+  const [isDrafting, setDrafting] = useState(false);
+  const showCustom = isDrafting || value.preset === 'custom';
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<Range>({
     resolver: zodResolver(customRangeSchema),
-    defaultValues:
+    // Unlike `defaultValues`, follows the URL when it changes.
+    values:
       value.preset === 'custom'
         ? { from: toLocalInput(value.from), to: toLocalInput(value.to) }
         : { from: '', to: '' },
   });
 
+  const error = errors.from ?? errors.to;
   const apply = handleSubmit(({ from, to }) => {
+    setDrafting(false);
     onChange({
       preset: 'custom',
       from: new Date(from).toISOString(),
@@ -56,7 +61,7 @@ export function TimeWindowSelector({ value, onChange }: Props) {
             key={preset}
             aria-pressed={!showCustom && value.preset === preset}
             onClick={() => {
-              setShowCustom(false);
+              setDrafting(false);
               onChange({ preset });
             }}
           >
@@ -66,7 +71,7 @@ export function TimeWindowSelector({ value, onChange }: Props) {
         <Button
           aria-pressed={showCustom}
           onClick={() => {
-            setShowCustom(true);
+            setDrafting(true);
           }}
         >
           Custom
@@ -84,15 +89,21 @@ export function TimeWindowSelector({ value, onChange }: Props) {
               {name === 'from' ? 'From' : 'To'}
               <input
                 type="datetime-local"
+                aria-invalid={errors[name] !== undefined}
+                aria-describedby={error ? 'custom-range-error' : undefined}
                 className="mt-1 block rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
                 {...register(name)}
               />
             </label>
           ))}
           <Button type="submit">Apply</Button>
-          {(errors.from ?? errors.to) && (
-            <p role="alert" className="w-full text-sm text-red-700">
-              {(errors.from ?? errors.to)?.message}
+          {error && (
+            <p
+              id="custom-range-error"
+              role="alert"
+              className="w-full text-sm text-red-700"
+            >
+              {error.message}
             </p>
           )}
         </form>
