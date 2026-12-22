@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { Api } from '../http/api-client';
-import type { SessionState } from '../http/session-manager';
+import type { Access, SessionState } from '../http/session-manager';
 
 export const ApiContext = createContext<Api | null>(null);
 
@@ -18,8 +18,7 @@ export function useSession(): SessionState {
 /** Root of every query that needs the session cookie. */
 export const PROTECTED_KEY = 'protected';
 
-/** Whether protected queries may run at all. */
-export function useCanQuery(): boolean {
-  const { status } = useSession();
-  return !['signing-out', 'signed-out', 'unavailable'].includes(status);
+export function useAccess(): Access {
+  const { session } = useApi();
+  return useSyncExternalStore(session.subscribe, session.getAccess);
 }

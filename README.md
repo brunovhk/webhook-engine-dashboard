@@ -1,5 +1,9 @@
 # Webhook Engine Dashboard
 
+[![CI](https://github.com/brunovhk/webhook-engine-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/brunovhk/webhook-engine-dashboard/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/brunovhk/webhook-engine-dashboard/graph/badge.svg)](https://codecov.io/gh/brunovhk/webhook-engine-dashboard)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Observability, management and replay dashboard for
 [Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0`, built with
 React 19, Vite and TypeScript. **TypeScript strict mode, zero `any`.**
@@ -7,6 +11,38 @@ React 19, Vite and TypeScript. **TypeScript strict mode, zero `any`.**
 It shows live delivery metrics, manages webhook endpoints and their signing
 secrets, follows every event and its delivery attempts, replays what failed,
 sends test events and verifies signatures, all through a demo cookie session.
+
+![Overview: delivery metrics, status chart and recent events](docs/screenshots/overview.png)
+
+| Event and attempt timeline                                  | Dead letters and replay                            |
+| ----------------------------------------------------------- | -------------------------------------------------- |
+| ![An event with its deliveries](docs/screenshots/event.png) | ![The dead letter queue](docs/screenshots/dlq.png) |
+
+| Signature verifier                                                     | Entrance                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------ |
+| ![The playground verifying a signature](docs/screenshots/verifier.png) | ![The demo entrance](docs/screenshots/login.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser([Browser]) -->|"same origin<br/>HttpOnly SameSite=Lax cookie"| nginx["Nginx<br/>app and /api proxy"]
+  nginx -->|"/api/*"| api["Webhook Engine API"]
+  api --> pg[("PostgreSQL")]
+  api -->|"delivery jobs"| redis[("Redis")]
+  redis --> worker["Worker"]
+  worker -->|"signed POST"| target["Receiver"]
+```
+
+## Security
+
+- **No API key in the browser**: authentication is the backend's signed,
+  `HttpOnly` demo cookie, and nothing about it is kept in browser storage.
+- **Same origin only**: the backend's CSRF check compares the `Origin` of every
+  cookie-authenticated mutation, and the proxy passes it on untouched.
+- **Signing secrets are shown once**, and never enter the cache or storage.
+- **Seeded demo endpoints are read-only.**
+- The image adds a strict Content-Security-Policy and runs as a non-root user.
 
 ## Requirements
 
@@ -82,14 +118,17 @@ For another port, set `DASHBOARD_PORT` or copy
 
 ## Demo session
 
-The browser holds no API key. The first `401` starts a session with
-`POST /auth/demo-session` (an `HttpOnly` cookie, valid for one hour), concurrent
-requests share it and are replayed once. The dashboard stops asking when the
-demo is disabled (`404`), and waits for `Retry-After` on `429`.
+A visitor enters on `/login` with one click: there are no accounts. The button
+calls `POST /auth/demo-session`, which sets an `HttpOnly` cookie valid for one
+hour. On a full load the dashboard checks the session once, and sends a visitor
+without one to the entrance, then back to the address asked for.
 
-Signing out stops automatic renewal in that tab only: another open tab can
-start a session again, and so does a reload. Nothing about the session is kept
-in browser storage.
+While the page stays open, an expired session is renewed on the first `401`:
+concurrent requests share one renewal and are replayed once. After a reload, the
+visitor enters again. The dashboard stops asking when the demo is disabled
+(`404`), and waits for `Retry-After` on `429`.
+
+**Sign out**, in the header menu, ends the session in every open tab.
 
 The header polls `GET /health` every 15 seconds. With **Live** on, events and
 dead letters are refreshed every 5 seconds and metrics every 10, only while the
@@ -148,7 +187,8 @@ Unit and integration tests use Vitest, Testing Library and MSW. The
 
 CI runs lint, type check, formatting, tests with a coverage gate and the build;
 checks the image without a backend; and runs the end-to-end suite three times
-against Webhook Engine `v1.0.0`.
+against Webhook Engine `v1.0.0`, on desktop and mobile Chromium, with automated
+accessibility checks. Coverage is sent to Codecov.
 
 ## API types
 
@@ -182,3 +222,7 @@ any new untyped object.
 | `npm run test:e2e`      | Playwright, with Docker  |
 | `npm run build`         | Production build         |
 | `npm run format`        | Prettier                 |
+
+## License
+
+[MIT](LICENSE)

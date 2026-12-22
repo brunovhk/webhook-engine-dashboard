@@ -13,7 +13,6 @@ import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { Field } from '../../shared/ui/Field';
 import { LiveToggle } from '../../shared/ui/LiveToggle';
 import { EmptyPage, Pagination } from '../../shared/ui/Pagination';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { EndpointSelect } from '../endpoints/EndpointSelect';
 import { readFilters } from '../events/filters';
 import { ReplayFeedback } from '../replay/ReplayFeedback';
@@ -292,9 +291,7 @@ export function DlqPage() {
         <h1 className="mr-auto text-2xl font-semibold tracking-tight">DLQ</h1>
         <LiveToggle live={live} onChange={setLive} />
       </div>
-      <RequireSession>
-        <DeadLetters live={live} />
-      </RequireSession>
+      <DeadLetters live={live} />
     </div>
   );
 }

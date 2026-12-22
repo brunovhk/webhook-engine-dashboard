@@ -24,7 +24,7 @@ const REPLAY_KEY = ['replay'];
  * time, across pages: they share the backend's limit of requests.
  */
 export function useReplay() {
-  const { client } = useApi();
+  const { client, session } = useApi();
   const queryClient = useQueryClient();
 
   const isBusy = useIsMutating({ mutationKey: REPLAY_KEY }) > 0;
@@ -37,9 +37,11 @@ export function useReplay() {
     };
   }, []);
 
+  const startedIn = useRef(0);
   const mutation = useSingleFlightMutation({
     mutationKey: REPLAY_KEY,
     mutationFn: (request: ReplayRequest) => {
+      startedIn.current = session.visit();
       const signal = AbortSignal.timeout(MUTATION_TIMEOUT_MS);
       if (request.kind === 'batch') {
         return unwrap(
@@ -58,7 +60,8 @@ export function useReplay() {
     // Also after a failure, which may have replayed part of a batch. Not
     // returned: the result must not wait for the refetches.
     onSettled: (data, error) => {
-      if (!isShown.current) {
+      // Nothing from before a sign out is announced after it.
+      if (!isShown.current && startedIn.current === session.visit()) {
         if (error) {
           const status = error instanceof ApiError ? error.status : null;
           // A refused request changed nothing, and a 429 has its own toast.

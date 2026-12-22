@@ -11,6 +11,8 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
+      // `lcov` is what Codecov reads.
+      reporter: ['text', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/core/api/schema.gen.ts', 'src/test/**', 'src/**/*.test.*'],
       // A little under the current numbers, so that a real drop fails.

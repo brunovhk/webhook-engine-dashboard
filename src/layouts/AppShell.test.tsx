@@ -1,6 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderApp } from '../test/render';
+import { renderSignedIn } from '../test/render';
 import { fakeBackend } from '../test/server';
 
 const heading = (name: string) =>
@@ -11,24 +11,31 @@ describe('AppShell', () => {
     fakeBackend({ signedIn: true });
   });
 
-  it('renders the navigation, header and overview page', () => {
-    renderApp();
+  it('renders the navigation, header and overview page', async () => {
+    await renderSignedIn();
 
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('link')).toHaveLength(5);
-    expect(screen.getByText('Live demo')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Demo session' })).toBeVisible();
-    expect(heading('Overview')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Live demo' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Overview' }),
+    ).toBeInTheDocument();
   });
 
   it.each(['Endpoints', 'Events', 'DLQ', 'Playground', 'Overview'])(
     'navigates to %s and marks it as current',
     async (label) => {
-      const { user } = renderApp(label === 'Overview' ? '/dlq' : '/');
+      const { user } = await renderSignedIn(
+        label === 'Overview' ? '/dlq' : '/',
+      );
 
       await user.click(screen.getByRole('link', { name: label }));
 
-      expect(heading(label)).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 1, name: label }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'aria-current',
         'page',
@@ -36,14 +43,14 @@ describe('AppShell', () => {
     },
   );
 
-  it('shows a not found page for unknown routes', () => {
-    renderApp('/nope');
+  it('shows a not found page for unknown routes', async () => {
+    await renderSignedIn('/nope');
 
     expect(heading('Page not found')).toBeInTheDocument();
   });
 
   it('closes the mobile drawer on Escape and restores focus', async () => {
-    const { user } = renderApp();
+    const { user } = await renderSignedIn();
     const open = screen.getByRole('button', { name: 'Open navigation' });
 
     const page = screen.getByRole('main').parentElement;
@@ -64,7 +71,7 @@ describe('AppShell', () => {
   });
 
   it('closes the mobile drawer after navigating from it', async () => {
-    const { user } = renderApp();
+    const { user } = await renderSignedIn();
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
 
     await user.click(
@@ -79,7 +86,7 @@ describe('AppShell', () => {
     const desktop = Object.assign(new EventTarget(), { matches: false });
     const matchMedia = vi.fn(() => desktop);
     vi.stubGlobal('matchMedia', matchMedia);
-    const { user } = renderApp();
+    const { user } = await renderSignedIn();
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(matchMedia).toHaveBeenCalledWith('(min-width: 64rem)');
 
@@ -95,7 +102,7 @@ describe('AppShell', () => {
   });
 
   it('closes the mobile drawer on history navigation', async () => {
-    const { user, router } = renderApp();
+    const { user, router } = await renderSignedIn();
     await user.click(screen.getByRole('link', { name: 'Events' }));
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
 

@@ -1,7 +1,8 @@
 {
   "name": "webhook-engine-dashboard",
   "private": true,
-  "version": "0.5.0-rc.1",
+  "license": "MIT",
+  "version": "1.0.0",
   "description": "Observability, management and replay dashboard for Webhook Engine",
   "type": "module",
   "engines": {
@@ -40,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",

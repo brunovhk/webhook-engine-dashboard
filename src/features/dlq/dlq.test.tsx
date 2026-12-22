@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,7 +8,7 @@ import {
   failedEvent,
 } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
-import { API, apiError, fakeBackend, server } from '../../test/server';
+import { API, apiError, fakeBackend, server, signOut } from '../../test/server';
 
 const result = { replayed: 1, skipped: 0, remaining: 0 };
 
@@ -53,6 +53,38 @@ async function openBatch(path = '/dlq') {
 
 const submit = () =>
   screen.getByRole('button', { name: /Replay (matching|again)/ });
+
+describe('a replay that outlives the visit', () => {
+  it.each([
+    ['announced after leaving the page', false, 1],
+    ['kept quiet after a sign out', true, 0],
+  ])('is %s', async (_name, leaves, toasts) => {
+    fakeBackend({ signedIn: true });
+    listDeadLetters();
+    let finish: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    server.use(
+      http.post(`${API}/events/:id/replay`, async () => {
+        await held;
+        return HttpResponse.json(result, { status: 202 });
+      }),
+    );
+    const { user } = renderApp('/dlq');
+    await user.click(await rowButton());
+
+    if (leaves) await signOut(user);
+    else await user.click(screen.getByRole('link', { name: 'Playground' }));
+    await screen.findByRole(leaves ? 'button' : 'heading', {
+      name: leaves ? 'Enter live demo' : 'Playground',
+    });
+    finish();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(screen.queryAllByText(/Replay finished/)).toHaveLength(toasts);
+  });
+});
 
 describe('dead letter queue', () => {
   it('lists dead letters with their last attempt', async () => {

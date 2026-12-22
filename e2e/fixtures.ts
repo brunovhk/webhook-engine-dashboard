@@ -19,6 +19,23 @@ export async function kpi(page: Page, label: string): Promise<number> {
   return Number(text.replace(/\D/g, ''));
 }
 
+/** Opens `path` and passes the entrance, as a new visitor does. */
+export async function enter(page: Page, path = '/'): Promise<void> {
+  await page.goto(path);
+  await page.getByRole('button', { name: 'Enter live demo' }).click();
+  await expect(page.getByRole('button', { name: 'Live demo' })).toBeVisible();
+}
+
+/** Follows a link of the main navigation, behind a button on small screens. */
+export async function follow(page: Page, name: string): Promise<void> {
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  if (await menu.isVisible()) await menu.click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name, exact: true })
+    .click();
+}
+
 const created = z.object({ id: z.string() });
 const endpointList = z.object({
   data: z.array(
@@ -36,8 +53,6 @@ const endpointList = z.object({
  */
 class Api {
   private readonly endpoints: string[] = [];
-  private signedIn = false;
-
   constructor(private readonly page: Page) {}
 
   private async call(
@@ -45,11 +60,8 @@ class Api {
     path: string,
     body?: unknown,
   ): Promise<unknown> {
-    if (!this.signedIn) {
-      await this.page.goto('/');
-      await expect(this.page.getByText('Demo session active.')).toBeVisible();
-      this.signedIn = true;
-    }
+    // Sent from the dashboard's page, once it has a session.
+    if (this.page.url() === 'about:blank') await enter(this.page);
     const answer = await this.page.evaluate(
       async (request) => {
         const response = await fetch(`/api${request.path}`, {

@@ -87,6 +87,7 @@ describe('live toggle', () => {
     const user = userEvent.setup({
       advanceTimers: (ms) => vi.advanceTimersByTime(ms),
     });
+    await vi.waitFor(() => screen.getByRole('checkbox', { name: 'Live' }));
     await vi.advanceTimersByTimeAsync(11_000);
     expect(reads).toBeGreaterThan(1);
 

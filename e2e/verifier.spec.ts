@@ -1,7 +1,7 @@
-import { expect, test } from './fixtures';
+import { enter, expect, test } from './fixtures';
 
 test('verifies a signature in the browser', async ({ page }) => {
-  await page.goto('/playground');
+  await enter(page, '/playground');
   await page.getByRole('button', { name: 'Fill with a sample' }).click();
   await expect(page.getByLabel('X-Webhook-Signature')).toHaveValue(
     /^t=\d+,v1=/,

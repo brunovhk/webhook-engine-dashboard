@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { CopyButton } from '../../shared/ui/CopyButton';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { SendEventForm } from './SendEventForm';
 import { SignatureVerifier } from './SignatureVerifier';
 import snippet from './verify-webhook.snippet.txt?raw';
@@ -21,9 +20,7 @@ export function PlaygroundPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Panel title="Send a test event">
-          <RequireSession>
-            <SendEventForm />
-          </RequireSession>
+          <SendEventForm />
         </Panel>
         <Panel title="Verify a signature">
           <SignatureVerifier />

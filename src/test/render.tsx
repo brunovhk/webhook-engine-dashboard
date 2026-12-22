@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AppProviders } from '../app/providers';
@@ -12,4 +12,11 @@ export function renderApp(path = '/') {
     </AppProviders>,
   );
   return { ...view, router, user: userEvent.setup() };
+}
+
+/** `renderApp` once the session check has let the visitor in. */
+export async function renderSignedIn(path = '/') {
+  const app = renderApp(path);
+  await screen.findByRole('navigation', { name: 'Main' });
+  return app;
 }

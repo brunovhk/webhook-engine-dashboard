@@ -1,4 +1,4 @@
-import { expect, test, uniqueType } from './fixtures';
+import { expect, follow, test, uniqueType } from './fixtures';
 
 test('follows an event from the playground to its attempts', async ({
   page,
@@ -14,7 +14,7 @@ test('follows an event from the playground to its attempts', async ({
   await expect(page.getByText('202 Accepted')).toBeVisible();
   await expect(page.getByText('Deliveries: 2')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Events', exact: true }).click();
+  await follow(page, 'Events');
   await page.getByRole('link', { name: eventType }).click();
 
   // The flaky receiver accepts on its third attempt.
