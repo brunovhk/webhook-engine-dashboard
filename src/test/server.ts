@@ -1,3 +1,5 @@
+import { screen } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -12,6 +14,13 @@ export const API = 'http://localhost:5173/api';
 
 export const server = setupServer();
 
+/**
+ * The session check made on load. A handler that overrides `GET /endpoints`
+ * returns nothing for it, so that it reaches the fake backend.
+ */
+export const isProbe = (request: Request) =>
+  new URL(request.url).search === '?limit=1';
+
 export const apiError = (
   status: number,
   message: string | string[],
@@ -25,13 +34,18 @@ export const apiError = (
 interface FakeBackendOptions {
   /** Whether the browser already holds a valid session cookie. */
   signedIn?: boolean;
+  /** The visitor was let in, and the session has expired since. */
+  expired?: boolean;
 }
 
 /**
  * The backend as the dashboard sees it. MSW cannot keep an `HttpOnly` cookie,
  * so the session lives in a flag, and every request is recorded.
  */
-export function fakeBackend({ signedIn = false }: FakeBackendOptions = {}) {
+export function fakeBackend({
+  signedIn = false,
+  expired = false,
+}: FakeBackendOptions = {}) {
   const calls: string[] = [];
   const state = { signedIn };
 
@@ -77,8 +91,10 @@ export function fakeBackend({ signedIn = false }: FakeBackendOptions = {}) {
   const endpoints = [endpoint, protectedEndpoint];
   server.use(
     http.get(`${API}/endpoints`, ({ request }) => {
-      record(request);
-      return state.signedIn
+      // Recorded apart, so counts of the list are about the pages.
+      if (isProbe(request)) calls.push('PROBE');
+      else record(request);
+      return state.signedIn || (expired && isProbe(request))
         ? HttpResponse.json({
             data: endpoints,
             meta: { page: 1, limit: 20, total: 2, totalPages: 1 },
@@ -102,4 +118,10 @@ export function fakeBackend({ signedIn = false }: FakeBackendOptions = {}) {
       calls.filter((call) => call.startsWith(prefix)).length,
     unauthorized,
   };
+}
+
+/** Signs out the way a visitor does, from the header menu. */
+export async function signOut(user: UserEvent) {
+  await user.click(screen.getByRole('button', { name: 'Live demo' }));
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
 }

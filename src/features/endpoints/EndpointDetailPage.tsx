@@ -4,7 +4,6 @@ import type { components } from '../../core/api/schema.gen';
 import { Button } from '../../shared/ui/Button';
 import { Dialog } from '../../shared/ui/Dialog';
 import { FormError } from '../../shared/ui/FormError';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { ActiveBadge, ReadOnlyBadge } from './EndpointStatus';
 import { formatRateLimit } from './format';
 import { LoadEndpoint } from './LoadEndpoint';
@@ -206,17 +205,15 @@ export function EndpointDetailPage() {
           All endpoints
         </Link>
       </div>
-      <RequireSession>
-        <LoadEndpoint id={id}>
-          {(endpoint) => (
-            <div key={endpoint.id} className="space-y-4">
-              {endpoint.isProtectedDemo && <ReadOnlyBadge />}
-              <Actions endpoint={endpoint} />
-              <Details endpoint={endpoint} />
-            </div>
-          )}
-        </LoadEndpoint>
-      </RequireSession>
+      <LoadEndpoint id={id}>
+        {(endpoint) => (
+          <div key={endpoint.id} className="space-y-4">
+            {endpoint.isProtectedDemo && <ReadOnlyBadge />}
+            <Actions endpoint={endpoint} />
+            <Details endpoint={endpoint} />
+          </div>
+        )}
+      </LoadEndpoint>
     </div>
   );
 }

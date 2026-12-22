@@ -3,7 +3,6 @@ import { readPage } from '../../shared/lib/page';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { EmptyPage, Pagination } from '../../shared/ui/Pagination';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { ActiveBadge, ReadOnlyBadge } from './EndpointStatus';
 import { formatRateLimit } from './format';
 import { useEndpoints } from './queries';
@@ -120,9 +119,7 @@ export function EndpointsPage() {
           New endpoint
         </Link>
       </div>
-      <RequireSession>
-        <EndpointTable />
-      </RequireSession>
+      <EndpointTable />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyMetrics, eventList } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
-import { API, fakeBackend, server } from '../../test/server';
+import { API, fakeBackend, server, signOut } from '../../test/server';
 import { EVENTS_INTERVAL_MS, METRICS_INTERVAL_MS } from './queries';
 
 /** The value shown next to a KPI label. */
@@ -21,7 +21,7 @@ const errorBody = (statusCode: number, message: string) =>
 
 describe('Overview', () => {
   it('starts a session and shows KPIs, breakdown and recent events', async () => {
-    const backend = fakeBackend();
+    const backend = fakeBackend({ expired: true });
     renderApp();
 
     expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
@@ -39,7 +39,6 @@ describe('Overview', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('order.created')).toBeInTheDocument();
     expect(screen.getByText('Partially failed')).toBeInTheDocument();
-    expect(screen.getByText('Demo session active.')).toBeInTheDocument();
     expect(backend.count('POST /auth/demo-session')).toBe(1);
   });
 
@@ -121,7 +120,7 @@ describe('Overview', () => {
   });
 
   it('counts down when starting the session is rate limited', async () => {
-    const backend = fakeBackend();
+    const backend = fakeBackend({ expired: true });
     let starts = 0;
     server.use(
       http.post(`${API}/auth/demo-session`, () => {
@@ -139,22 +138,20 @@ describe('Overview', () => {
     expect(backend.count('GET /events')).toBe(1);
   });
 
-  it('explains a disabled demo and stops asking', async () => {
-    fakeBackend();
+  it('returns to the entrance when the demo has been disabled', async () => {
+    fakeBackend({ expired: true });
     server.use(
       http.post(`${API}/auth/demo-session`, () => errorBody(404, 'Not Found')),
     );
-    renderApp();
+    const { router } = renderApp();
 
     expect(
       await screen.findByText(/live demo is disabled/),
     ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
     expect(
-      screen.getByText('There is no data to show without a demo session.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'New Demo Session' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'Enter live demo' }),
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('signs out, drops the data and recovers with a new session', async () => {
@@ -162,13 +159,13 @@ describe('Overview', () => {
     const { user } = renderApp();
     await kpi('Total deliveries');
 
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+    await signOut(user);
 
     expect(await screen.findByText(/You signed out/)).toBeInTheDocument();
     expect(screen.queryByText('order.created')).not.toBeInTheDocument();
     expect(backend.count('POST /auth/demo-session')).toBe(0);
 
-    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+    await user.click(screen.getByRole('button', { name: 'Enter live demo' }));
 
     expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
     expect(backend.count('POST /auth/demo-session')).toBe(1);
@@ -293,15 +290,15 @@ describe('Overview', () => {
     const { user } = renderApp();
     await kpi('Total deliveries');
     await screen.findByText('order.created');
-    const signOut = screen.getByRole('button', { name: 'Sign Out' });
+    const badge = screen.getByRole('button', { name: 'Live demo' });
 
-    await user.click(signOut);
+    await signOut(user);
     const before = backend.calls.filter((call) => !call.includes('health'));
     await act(() => vi.advanceTimersByTimeAsync(METRICS_INTERVAL_MS * 3));
     expect(backend.calls.filter((call) => !call.includes('health'))).toEqual(
       before,
     );
-    expect(signOut).toHaveFocus();
+    expect(badge).toHaveFocus();
     act(() => {
       finishLogout();
     });
@@ -311,7 +308,7 @@ describe('Overview', () => {
       http.get(`${API}/metrics/summary`, never),
       http.get(`${API}/events`, never),
     );
-    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+    await user.click(screen.getByRole('button', { name: 'Enter live demo' }));
 
     expect(
       await screen.findByRole('status', { name: 'Loading metrics' }),
@@ -320,25 +317,24 @@ describe('Overview', () => {
     expect(screen.queryByText('order.created')).not.toBeInTheDocument();
   });
 
-  it('does not restart requests that wait for a new session', async () => {
+  it('reads each list once after entering again', async () => {
     const backend = fakeBackend({ signedIn: true });
     const { user } = renderApp();
     await kpi('Total deliveries');
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+    await signOut(user);
     await screen.findByText(/You signed out/);
     backend.calls.length = 0;
 
-    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+    await user.click(screen.getByRole('button', { name: 'Enter live demo' }));
     await kpi('Total deliveries');
     await screen.findByText('order.created');
 
-    // At most the rejected request and its replay for each query.
-    expect(backend.count('GET /metrics/summary')).toBeLessThanOrEqual(2);
-    expect(backend.count('GET /events')).toBeLessThanOrEqual(2);
+    expect(backend.count('GET /metrics/summary')).toBe(1);
+    expect(backend.count('GET /events')).toBe(1);
   });
 
   it('reloads failed data as soon as a session can be started', async () => {
-    fakeBackend();
+    fakeBackend({ expired: true });
     server.use(
       http.post(`${API}/auth/demo-session`, () => errorBody(500, 'Broken')),
     );
@@ -348,8 +344,13 @@ describe('Overview', () => {
     await screen.findByText(/Could not load metrics/);
 
     server.resetHandlers();
-    fakeBackend();
-    await user.click(screen.getByRole('button', { name: 'New Demo Session' }));
+    fakeBackend({ expired: true });
+    const notice = screen.getByText('Could not start a demo session.');
+    await user.click(
+      within(notice.parentElement ?? document.body).getByRole('button', {
+        name: 'Try again',
+      }),
+    );
 
     expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
   });
@@ -401,13 +402,16 @@ describe('Overview', () => {
 
   it('keeps a closed rate limit toast closed, with the button unavailable', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fakeBackend();
+    fakeBackend({ expired: true });
     server.use(
       http.post(`${API}/auth/demo-session`, () => errorBody(429, 'Slow down')),
     );
     const { user } = renderApp();
     await screen.findByText(/Too many requests\./);
-    const button = screen.getByRole('button', { name: 'New Demo Session' });
+    const notice = screen.getByText(/Too many new sessions/).parentElement;
+    const button = within(notice ?? document.body).getByRole('button', {
+      name: 'Try again',
+    });
     expect(button).toHaveAttribute('aria-disabled', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Close toast' }));

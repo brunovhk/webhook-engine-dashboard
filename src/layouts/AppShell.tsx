@@ -14,13 +14,13 @@ import { SidebarNav } from './SidebarNav';
 const DRAWER_ID = 'mobile-navigation';
 
 interface AppShellProps {
-  liveDemoBadge?: ReactNode;
+  sessionMenu?: ReactNode;
   healthIndicator?: ReactNode;
   banners?: ReactNode;
 }
 
 export function AppShell({
-  liveDemoBadge,
+  sessionMenu,
   healthIndicator,
   banners,
 }: AppShellProps) {
@@ -70,7 +70,7 @@ export function AppShell({
             <span className="sr-only">Open navigation</span>
           </button>
           <div className="ml-auto flex items-center gap-4">
-            <div data-slot="live-demo-badge">{liveDemoBadge}</div>
+            {sessionMenu}
             {healthIndicator}
           </div>
         </header>

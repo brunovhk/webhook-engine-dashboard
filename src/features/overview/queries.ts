@@ -1,11 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { unwrap } from '../../core/http/api-error';
 import { polling } from '../../core/query/polling';
-import {
-  PROTECTED_KEY,
-  useApi,
-  useCanQuery,
-} from '../../core/query/api-context';
+import { PROTECTED_KEY, useApi } from '../../core/query/api-context';
 import { toQuery, type TimeWindow } from './time-window';
 
 export const METRICS_INTERVAL_MS = 10_000;
@@ -23,7 +19,6 @@ export function useMetrics(window: TimeWindow, live: boolean) {
           signal,
         }),
       ),
-    enabled: useCanQuery(),
     placeholderData: keepPreviousData,
     ...polling(live, METRICS_INTERVAL_MS),
   });
@@ -40,7 +35,6 @@ export function useRecentEvents(live: boolean) {
           signal,
         }),
       ),
-    enabled: useCanQuery(),
     ...polling(live, EVENTS_INTERVAL_MS),
   });
 }

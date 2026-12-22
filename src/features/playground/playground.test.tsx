@@ -187,8 +187,8 @@ describe('signature verifier', () => {
     expect(await screen.findByText(/does not match/)).toBeVisible();
   });
 
-  it('works without a session and sends nothing', async () => {
-    const backend = fakeBackend();
+  it('verifies in the browser and sends nothing', async () => {
+    const backend = fakeBackend({ signedIn: true });
     const { user } = renderApp('/playground');
 
     await user.click(

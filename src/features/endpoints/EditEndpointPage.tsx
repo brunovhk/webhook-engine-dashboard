@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { components } from '../../core/api/schema.gen';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { EndpointFields } from './EndpointFields';
 import { toFormValues, toUpdateBody } from './form';
 import { LoadEndpoint } from './LoadEndpoint';
@@ -53,11 +52,9 @@ export function EditEndpointPage() {
     <div className="space-y-4">
       <title>Edit endpoint · Webhook Engine</title>
       <h1 className="text-2xl font-semibold tracking-tight">Edit endpoint</h1>
-      <RequireSession>
-        <LoadEndpoint key={id} id={id} fresh>
-          {(endpoint) => <EditEndpoint key={endpoint.id} endpoint={endpoint} />}
-        </LoadEndpoint>
-      </RequireSession>
+      <LoadEndpoint key={id} id={id} fresh>
+        {(endpoint) => <EditEndpoint key={endpoint.id} endpoint={endpoint} />}
+      </LoadEndpoint>
     </div>
   );
 }

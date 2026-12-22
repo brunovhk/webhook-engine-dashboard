@@ -9,7 +9,7 @@ import {
   failedEvent,
 } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
-import { API, apiError, fakeBackend, server } from '../../test/server';
+import { API, apiError, fakeBackend, signOut, server } from '../../test/server';
 
 const detail = `/events/${failedEvent.id}`;
 const meta = (total: number, page = 1) => ({
@@ -275,7 +275,7 @@ describe('event inspector', () => {
     const { user } = renderApp(detail);
     await screen.findByRole('list', { name: 'Attempts' });
 
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+    await signOut(user);
 
     await waitFor(() => {
       expect(screen.queryByText(/ord_123/)).toBeNull();

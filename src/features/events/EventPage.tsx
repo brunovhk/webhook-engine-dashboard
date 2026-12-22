@@ -16,7 +16,6 @@ import { DeliveryStatusBadge } from '../../shared/ui/DeliveryStatusBadge';
 import { EventStatusBadge } from '../../shared/ui/EventStatusBadge';
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { EmptyPage, Pagination } from '../../shared/ui/Pagination';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { useEndpointOptions } from '../endpoints/queries';
 import { ReplayFeedback } from '../replay/ReplayFeedback';
 import { useReplay } from '../replay/useReplay';
@@ -280,9 +279,7 @@ export function EventPage() {
           All events
         </Link>
       </div>
-      <RequireSession>
-        <LoadEvent key={id} id={id} />
-      </RequireSession>
+      <LoadEvent key={id} id={id} />
     </div>
   );
 }

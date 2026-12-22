@@ -9,7 +9,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as queryClientModule from '../../core/query/query-client';
 import { endpoint, protectedEndpoint } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
-import { API, apiError, fakeBackend, server } from '../../test/server';
+import {
+  API,
+  apiError,
+  fakeBackend,
+  isProbe,
+  signOut,
+  server,
+} from '../../test/server';
 
 const SECRET = `whsec_${crypto.randomUUID()}`;
 const detail = `/endpoints/${endpoint.id}`;
@@ -67,6 +74,7 @@ describe('endpoint list and detail', () => {
     const backend = fakeBackend({ signedIn: true });
     server.use(
       http.get(`${API}/endpoints`, ({ request }) => {
+        if (isProbe(request)) return;
         const page = Number(new URL(request.url).searchParams.get('page'));
         backend.calls.push(`page ${String(page)}`);
         return HttpResponse.json({
@@ -87,11 +95,13 @@ describe('endpoint list and detail', () => {
   it('shows an empty state', async () => {
     fakeBackend({ signedIn: true });
     server.use(
-      http.get(`${API}/endpoints`, () =>
-        HttpResponse.json({
-          data: [],
-          meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-        }),
+      http.get(`${API}/endpoints`, ({ request }) =>
+        isProbe(request)
+          ? undefined
+          : HttpResponse.json({
+              data: [],
+              meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+            }),
       ),
     );
     renderApp('/endpoints');
@@ -102,7 +112,9 @@ describe('endpoint list and detail', () => {
   it('shows a failure with a way to retry', async () => {
     fakeBackend({ signedIn: true });
     server.use(
-      http.get(`${API}/endpoints`, () => apiError(500, 'Database is down')),
+      http.get(`${API}/endpoints`, ({ request }) =>
+        isProbe(request) ? undefined : apiError(500, 'Database is down'),
+      ),
     );
     renderApp('/endpoints');
 
@@ -618,7 +630,7 @@ describe('session and cache', () => {
     const { user } = renderApp(detail);
     await screen.findByRole('button', { name: 'Delete' });
 
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+    await signOut(user);
 
     await waitFor(() => {
       expect(document.body).not.toHaveTextContent(endpoint.url);
@@ -799,7 +811,8 @@ describe('a backend that stops answering reads', () => {
     fakeBackend({ signedIn: true });
     server.use(
       http.patch(`${API}/endpoints/:id`, () => HttpResponse.json(endpoint)),
-      http.get(`${API}/endpoints`, async () => {
+      http.get(`${API}/endpoints`, async ({ request }) => {
+        if (isProbe(request)) return;
         await delay('infinite');
         return HttpResponse.json({});
       }),

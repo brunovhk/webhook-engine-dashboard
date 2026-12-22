@@ -20,6 +20,13 @@ export function createApi() {
   // Session and health calls must not trigger a renewal themselves.
   const publicClient = createClient<paths>(options);
   const session = createSessionManager({
+    probe: async () =>
+      (
+        await publicClient.GET('/endpoints', {
+          params: { query: { limit: 1 } },
+          signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+        })
+      ).response,
     start: async () =>
       (
         await publicClient.POST('/auth/demo-session', {

@@ -10,39 +10,49 @@ import { HealthBanner } from '../features/health/HealthBanner';
 import { HealthIndicator } from '../features/health/HealthIndicator';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { PlaygroundPage } from '../features/playground/PlaygroundPage';
-import { LiveDemoBadge } from '../features/session/LiveDemoBadge';
-import { SessionBanner } from '../features/session/SessionBanner';
+import { LoginPage } from '../features/session/LoginPage';
+import { SessionGate, SessionOutlet } from '../features/session/SessionGate';
+import { SessionMenu } from '../features/session/SessionMenu';
+import { SessionNotice } from '../features/session/SessionNotice';
 import { AppShell } from '../layouts/AppShell';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
 
 export const routes: RouteObject[] = [
+  { path: '/login', element: <LoginPage />, errorElement: <RouteError /> },
   {
     path: '/',
     element: (
-      <AppShell
-        liveDemoBadge={<LiveDemoBadge />}
-        healthIndicator={<HealthIndicator />}
-        banners={
-          <>
-            <HealthBanner />
-            <SessionBanner />
-          </>
-        }
-      />
+      <SessionGate>
+        <AppShell
+          sessionMenu={<SessionMenu />}
+          healthIndicator={<HealthIndicator />}
+          banners={
+            <>
+              <HealthBanner />
+              <SessionNotice />
+            </>
+          }
+        />
+      </SessionGate>
     ),
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <OverviewPage /> },
-      { path: 'endpoints', element: <EndpointsPage /> },
-      { path: 'endpoints/new', element: <NewEndpointPage /> },
-      { path: 'endpoints/:id', element: <EndpointDetailPage /> },
-      { path: 'endpoints/:id/edit', element: <EditEndpointPage /> },
-      { path: 'events', element: <EventsPage /> },
-      { path: 'events/:id', element: <EventPage /> },
-      { path: 'dlq', element: <DlqPage /> },
-      { path: 'playground', element: <PlaygroundPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        element: <SessionOutlet />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: 'endpoints', element: <EndpointsPage /> },
+          { path: 'endpoints/new', element: <NewEndpointPage /> },
+          { path: 'endpoints/:id', element: <EndpointDetailPage /> },
+          { path: 'endpoints/:id/edit', element: <EditEndpointPage /> },
+          { path: 'events', element: <EventsPage /> },
+          { path: 'events/:id', element: <EventPage /> },
+          { path: 'dlq', element: <DlqPage /> },
+          { path: 'playground', element: <PlaygroundPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ];

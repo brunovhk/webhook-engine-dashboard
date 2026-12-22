@@ -76,9 +76,13 @@ describe('backend health', () => {
 
   it('gives the health check a time limit', async () => {
     fakeBackend({ signedIn: true });
+    // Only the health check's limit expires at once.
+    const real = AbortSignal.timeout.bind(AbortSignal);
     const timeout = vi
       .spyOn(AbortSignal, 'timeout')
-      .mockImplementation(() => AbortSignal.abort());
+      .mockImplementation((ms) =>
+        ms === 5000 ? AbortSignal.abort() : real(ms),
+      );
     renderApp();
 
     expect(await status('unreachable')).toBeInTheDocument();

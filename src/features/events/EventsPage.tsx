@@ -8,7 +8,6 @@ import { EventStatusBadge } from '../../shared/ui/EventStatusBadge';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { LiveToggle } from '../../shared/ui/LiveToggle';
 import { EmptyPage, Pagination } from '../../shared/ui/Pagination';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { EventFilterForm } from './EventFilterForm';
 import { readFilters } from './filters';
 import { useEvents } from './queries';
@@ -137,9 +136,7 @@ export function EventsPage() {
         </h1>
         <LiveToggle live={live} onChange={setLive} />
       </div>
-      <RequireSession>
-        <EventStream live={live} />
-      </RequireSession>
+      <EventStream live={live} />
     </div>
   );
 }

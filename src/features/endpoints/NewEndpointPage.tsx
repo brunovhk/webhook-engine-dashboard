@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { EndpointFields } from './EndpointFields';
 import { toCreateBody, toFormValues } from './form';
 import { useCreateEndpoint } from './queries';
@@ -50,9 +49,7 @@ export function NewEndpointPage() {
     <div className="space-y-4">
       <title>New endpoint · Webhook Engine</title>
       <h1 className="text-2xl font-semibold tracking-tight">New endpoint</h1>
-      <RequireSession>
-        <CreateEndpoint />
-      </RequireSession>
+      <CreateEndpoint />
     </div>
   );
 }

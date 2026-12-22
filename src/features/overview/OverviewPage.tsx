@@ -1,12 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PROTECTED_KEY, useCanQuery } from '../../core/query/api-context';
+import { PROTECTED_KEY } from '../../core/query/api-context';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { Button } from '../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { LiveToggle } from '../../shared/ui/LiveToggle';
-import { RequireSession } from '../../shared/ui/RequireSession';
 import { KpiCards } from './KpiCards';
 import { useMetrics, useRecentEvents } from './queries';
 import { RecentEvents } from './RecentEvents';
@@ -86,7 +85,6 @@ function OverviewData({ live }: { live: boolean }) {
 
 export function OverviewPage() {
   const [live, setLive] = useState(true);
-  const canQuery = useCanQuery();
   const queryClient = useQueryClient();
 
   return (
@@ -98,7 +96,6 @@ export function OverviewPage() {
         </h1>
         <LiveToggle live={live} onChange={setLive} />
         <Button
-          disabled={!canQuery}
           onClick={() =>
             void queryClient.refetchQueries({
               queryKey: [PROTECTED_KEY],
@@ -110,9 +107,7 @@ export function OverviewPage() {
         </Button>
       </div>
 
-      <RequireSession>
-        <OverviewData live={live} />
-      </RequireSession>
+      <OverviewData live={live} />
     </div>
   );
 }
