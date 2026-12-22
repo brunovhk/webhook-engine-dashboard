@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createSessionManager,
+  FAILURE_COOLDOWN_MS,
+  type SessionTransport,
+} from './session-manager';
+
+const reply = (status: number, headers?: HeadersInit) =>
+  Promise.resolve(new Response(null, { status, headers }));
+
+function setup(transport: Partial<SessionTransport> = {}) {
+  const start = vi.fn(transport.start ?? (() => reply(201)));
+  const end = vi.fn(transport.end ?? (() => reply(204)));
+  return { start, end, session: createSessionManager({ start, end }) };
+}
+
+describe('session manager', () => {
+  it('shares one renewal between concurrent callers', async () => {
+    const { session, start } = setup();
+
+    const results = await Promise.all([
+      session.renew(),
+      session.renew(),
+      session.renew(),
+    ]);
+
+    expect(results).toEqual([true, true, true]);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(session.getState()).toEqual({ status: 'active' });
+  });
+
+  it('never asks again once the demo is disabled', async () => {
+    const { session, start } = setup({ start: () => reply(404) });
+
+    expect(await session.renew()).toBe(false);
+    expect(await session.renew()).toBe(false);
+
+    expect(session.getState().status).toBe('unavailable');
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for Retry-After after a 429, also for manual requests', async () => {
+    vi.useFakeTimers();
+    const { session, start } = setup({
+      start: () => reply(429, { 'Retry-After': '30' }),
+    });
+
+    await session.renew();
+    vi.advanceTimersByTime(29_000);
+    await session.renew();
+    await session.startNew();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(session.getState().status).toBe('rate-limited');
+
+    vi.advanceTimersByTime(1000);
+    await session.renew();
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a network failure', () => Promise.reject(new TypeError('offline'))],
+    ['a timeout', () => Promise.reject(new DOMException('t', 'TimeoutError'))],
+    ['a 500', () => reply(500)],
+    ['an empty 502', () => reply(502)],
+  ])('cools down after %s', async (_name, failing) => {
+    vi.useFakeTimers();
+    const { session, start } = setup({ start: failing });
+
+    expect(await session.renew()).toBe(false);
+    expect(await session.renew()).toBe(false);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(session.getState().status).toBe('error');
+
+    vi.advanceTimersByTime(FAILURE_COOLDOWN_MS);
+    await session.renew();
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not renew after signing out, until asked to', async () => {
+    const { session, start } = setup();
+
+    await session.signOut();
+    expect(await session.renew()).toBe(false);
+    expect(session.getState().status).toBe('signed-out');
+    expect(start).not.toHaveBeenCalled();
+
+    expect(await session.startNew()).toBe(true);
+    expect(session.getState().status).toBe('active');
+  });
+
+  it('logs out only after a renewal in flight has finished', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session, end } = setup({
+      start: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const renewal = session.renew();
+    const signOut = session.signOut();
+    expect(session.getState().status).toBe('signing-out');
+    expect(end).not.toHaveBeenCalled();
+
+    finish(new Response(null, { status: 201 }));
+    await Promise.all([renewal, signOut]);
+
+    expect(await renewal).toBe(false);
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(session.getState().status).toBe('signed-out');
+  });
+
+  it.each([
+    ['403', () => reply(403)],
+    ['500', () => reply(500)],
+    ['a network failure', () => Promise.reject(new TypeError('offline'))],
+  ])('reports a logout that failed with %s', async (_name, failing) => {
+    const { session } = setup({ end: failing });
+
+    await session.signOut();
+
+    expect(session.getState()).toEqual({
+      status: 'active',
+      signOutError: 'Sign out failed. Your session is still valid.',
+    });
+  });
+});
