@@ -563,12 +563,15 @@ describe('while a request is on its way', () => {
         );
       }),
     );
-    const { user } = renderApp('/endpoints/new');
+    const { router, user } = renderApp('/endpoints/new');
     await user.type(await screen.findByLabelText('URL'), endpoint.url);
     await user.type(screen.getByLabelText('Event types'), 'a.b');
     const submit = screen.getByRole('button', { name: 'Create endpoint' });
     await user.click(submit);
     await user.click(submit);
+    // Nor can the page be left while the secret is on its way.
+    await router.navigate('/');
+    expect(router.state.location.pathname).toBe('/endpoints/new');
     release();
 
     await screen.findByRole('dialog');
