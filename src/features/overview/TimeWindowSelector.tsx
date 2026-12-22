@@ -50,7 +50,11 @@ export function TimeWindowSelector({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="Time window" className="flex gap-2">
+      <div
+        role="group"
+        aria-label="Time window"
+        className="flex flex-wrap gap-2"
+      >
         {PRESET_KEYS.map((preset) => (
           <Button
             key={preset}

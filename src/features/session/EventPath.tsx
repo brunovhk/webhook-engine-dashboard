@@ -40,11 +40,17 @@ export function EventPath() {
       </ol>
       <ul className="mt-4 space-y-1.5 text-sm text-ink-300">
         <li className="flex items-center gap-2">
-          <RotateCw aria-hidden="true" className="size-4 text-signal" />A failed
-          attempt is retried with backoff.
+          <RotateCw
+            aria-hidden="true"
+            className="size-4 shrink-0 text-signal"
+          />
+          A failed attempt is retried with backoff.
         </li>
         <li className="flex items-center gap-2">
-          <CornerDownRight aria-hidden="true" className="size-4 text-signal" />
+          <CornerDownRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-signal"
+          />
           After the last one it waits in the dead-letter queue, ready to replay.
         </li>
       </ul>

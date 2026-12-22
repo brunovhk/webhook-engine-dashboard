@@ -98,3 +98,16 @@ body {
     cursor: pointer;
   }
 }
+
+/* Sonner's rich colours are too faint to read, and it brings its own font.
+   `html` outranks the rules the library injects. */
+html [data-sonner-toaster] {
+  font-family: var(--font-sans);
+}
+
+html [data-sonner-toaster][data-sonner-theme='light'] {
+  --success-text: #065f46;
+  --info-text: #1e40af;
+  --warning-text: #92400e;
+  --error-text: #991b1b;
+}
