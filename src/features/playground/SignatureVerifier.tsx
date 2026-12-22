@@ -28,6 +28,11 @@ const SAMPLE_BODY =
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
+const describeAge = (seconds: number) =>
+  seconds < 0
+    ? `${String(-seconds)} s in the future`
+    : `${String(seconds)} s old`;
+
 function Verdict({ result }: { result: VerifyResult }) {
   if (result.kind === 'malformed') {
     return (
@@ -47,7 +52,7 @@ function Verdict({ result }: { result: VerifyResult }) {
       ok: result.isFresh,
       text: result.isFresh
         ? 'Timestamp is within tolerance.'
-        : `Timestamp is outside the ${String(TOLERANCE_SECONDS)} s tolerance (${String(result.ageSeconds)} s old): a consumer should reject it.`,
+        : `Timestamp is outside the ${String(TOLERANCE_SECONDS)} s tolerance (${describeAge(result.ageSeconds)}): a consumer should reject it.`,
     },
     ...(result.timestampMatches === null
       ? []

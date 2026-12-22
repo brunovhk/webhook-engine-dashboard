@@ -34,7 +34,8 @@ export function SendEventForm() {
 
   const submit = handleSubmit(({ eventType, payload, idempotencyKey }) => {
     const parsed = parsePayload(payload);
-    if ('value' in parsed) {
+    // The button stays focusable while busy, so it can still submit.
+    if ('value' in parsed && !send.isPending) {
       send.mutate({
         body: { eventType, payload: parsed.value },
         idempotencyKey,
@@ -81,7 +82,7 @@ export function SendEventForm() {
         {(props) => <input {...props} {...register('idempotencyKey')} />}
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={send.isPending}>
+        <Button type="submit" aria-disabled={send.isPending}>
           {send.isPending ? 'Sending…' : 'Send event'}
         </Button>
         <Button onClick={format}>Format JSON</Button>
