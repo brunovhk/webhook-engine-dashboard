@@ -57,6 +57,8 @@ export function createSessionManager(transport: SessionTransport) {
   let signingOutHere = false;
   // A session that started here while another tab was signing out.
   let lateSession = false;
+  // What to return to if that sign out fails.
+  let beforeRemote: SessionState | null = null;
   let access: Access = { kind: 'checking' };
   let probing = false;
   // Increases with every sign out, to drop answers from before it.
@@ -181,7 +183,14 @@ export function createSessionManager(transport: SessionTransport) {
     if (access.kind !== 'checking') return;
     if (status === 200) {
       access = { kind: 'in' };
-      setState({ status: 'active' });
+      // Another tab is signing out: its outcome still decides.
+      if (state.status === 'signing-out') {
+        hasSession = true;
+        beforeRemote = { status: 'active' };
+        notify();
+      } else {
+        setState({ status: 'active' });
+      }
     } else if (status === 401) {
       setAccess({ kind: 'out', reason: 'anonymous' });
     } else {
@@ -196,8 +205,13 @@ export function createSessionManager(transport: SessionTransport) {
 
   const restoreSession = () => {
     clearRemoteTimer();
+    // As it was, with any rate limit or error, unless a session arrived since.
+    const restored =
+      lateSession || !beforeRemote
+        ? { status: hasSession ? ('active' as const) : ('unknown' as const) }
+        : beforeRemote;
     lateSession = false;
-    setState(hasSession ? { status: 'active' } : { status: 'unknown' });
+    setState(restored);
   };
 
   return {
@@ -218,11 +232,13 @@ export function createSessionManager(transport: SessionTransport) {
     },
     /** Another tab said something. It is never passed on. */
     receive: (message: SessionMessage): void => {
-      // A tab that is already outside has nothing to end.
-      if (access.kind === 'out') return;
+      // A tab that is already outside has nothing to end, unless it is still
+      // waiting to hear how a sign out went.
+      if (access.kind === 'out' && state.status !== 'signing-out') return;
       // This tab's own sign out is decided by its own logout.
       if (signingOutHere && message !== 'signed-out') return;
       if (message === 'signing-out') {
+        if (state.status !== 'signing-out') beforeRemote = state;
         clearRemoteTimer();
         remoteTimer = setTimeout(restoreSession, REMOTE_SIGN_OUT_MS);
         setState({ status: 'signing-out' });

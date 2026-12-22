@@ -101,6 +101,9 @@ describe('entrance', () => {
 
     await user.click(button);
     await screen.findByText(/Too many new sessions/);
+    expect(screen.getByText(/Available again in 1[12]s/)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.getByText(/Available again in [89]s/)).toBeInTheDocument();
     await user.click(button);
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(posts).toBe(1);

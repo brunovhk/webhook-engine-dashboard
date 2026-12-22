@@ -53,7 +53,9 @@ export function SessionSync({
 
       if (state.status === 'rate-limited') {
         needsRefresh = true;
-        onRateLimited(Math.ceil((state.retryAt - Date.now()) / 1000));
+        const seconds = Math.ceil((state.retryAt - Date.now()) / 1000);
+        // A limit restored after it lifted needs no toast.
+        if (seconds > 0) onRateLimited(seconds);
       } else if (state.status === 'error' || state.status === 'unknown') {
         needsRefresh = true;
       } else if (state.status === 'active' && needsRefresh) {

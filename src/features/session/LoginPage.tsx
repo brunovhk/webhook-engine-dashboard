@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAccess, useApi, useSession } from '../../core/query/api-context';
 import { Button } from '../../shared/ui/Button';
 import { PageStatus } from '../../shared/ui/PageStatus';
+import { Countdown } from './Countdown';
 import { describeSession } from './describe';
 import { returnPath } from './return-path';
 import { useIsWaiting } from './useIsWaiting';
@@ -81,6 +82,9 @@ export function LoginPage() {
             sandboxed demo. No account needed; the session lasts one hour.
           </p>
         </div>
+        {state.status === 'rate-limited' && (
+          <Countdown key={state.retryAt} until={state.retryAt} />
+        )}
         <div id={messageId} role="status">
           {problem && <p className="text-sm text-red-700">{problem}</p>}
           {!problem && hasLeft && (

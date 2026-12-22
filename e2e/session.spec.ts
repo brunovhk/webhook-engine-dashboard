@@ -46,8 +46,15 @@ test('renews an expired session, but asks again after a reload', async ({
   const renewal = page.waitForResponse((response) =>
     response.url().endsWith('/api/auth/demo-session'),
   );
+  // The request that was refused, answered when replayed.
+  const replay = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/metrics/summary') &&
+      response.status() === 200,
+  );
   await page.getByRole('button', { name: 'Refresh' }).click();
   expect((await renewal).status()).toBe(201);
+  await replay;
   await expect(page).toHaveURL(/\/$/);
 
   await context.clearCookies();

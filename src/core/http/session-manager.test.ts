@@ -344,4 +344,61 @@ describe('access', () => {
     expect(await entering).toBe(true);
     expect(session.getAccess()).toEqual({ kind: 'in' });
   });
+
+  it('hears the outcome after finding no session mid sign out', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session } = setup({
+      probe: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const check = session.probe();
+    session.receive('signing-out');
+    finish(new Response(null, { status: 401 }));
+    await check;
+    session.receive('signed-out');
+
+    expect(session.getState().status).toBe('signed-out');
+    expect(await session.startNew()).toBe(true);
+  });
+
+  it('stays signing out when the check answers midway', async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const { session, start } = setup({
+      probe: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+
+    const check = session.probe();
+    session.receive('signing-out');
+    finish(new Response(null, { status: 200 }));
+    await check;
+
+    expect(session.getState().status).toBe('signing-out');
+    expect(await session.renew()).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+
+    session.receive('sign-out-failed');
+    expect(session.getState()).toEqual({ status: 'active' });
+  });
+
+  it.each([
+    ['a rate limit', () => reply(429, { 'Retry-After': '30' }), 'rate-limited'],
+    ['an error', () => reply(500), 'error'],
+  ])(
+    'keeps %s when the sign out elsewhere fails',
+    async (_name, start, status) => {
+      const { session } = await admitted({ start });
+      await session.renew();
+
+      session.receive('signing-out');
+      session.receive('sign-out-failed');
+
+      expect(session.getState().status).toBe(status);
+    },
+  );
 });
