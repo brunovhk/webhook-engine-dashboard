@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import type { QueryClient } from '@tanstack/react-query';
+import { focusManager, type QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as queryClientModule from '../../core/query/query-client';
@@ -11,7 +11,7 @@ const SECRET = `whsec_${crypto.randomUUID()}`;
 const detail = `/endpoints/${endpoint.id}`;
 
 /** Captures the client, to prove what its caches hold. */
-function spyOnQueryClient() {
+function spyOnQueryClientWithAccess() {
   const create = queryClientModule.createQueryClient;
   const clients: QueryClient[] = [];
   vi.spyOn(queryClientModule, 'createQueryClient').mockImplementation(
@@ -21,7 +21,7 @@ function spyOnQueryClient() {
       return client;
     },
   );
-  return () =>
+  const read = () =>
     JSON.stringify(
       clients.flatMap((client) => [
         ...client
@@ -34,7 +34,10 @@ function spyOnQueryClient() {
           .map((mutation) => mutation.state),
       ]),
     );
+  return { read, clients };
 }
+
+const spyOnQueryClient = () => spyOnQueryClientWithAccess().read;
 
 const storage = () => JSON.stringify([localStorage, sessionStorage]);
 
@@ -445,5 +448,264 @@ describe('changing an endpoint', () => {
     await user.click(screen.getByRole('button', { name: 'Rotate' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('concurrently');
+  });
+});
+
+/** A response that is held until `release` is called. */
+function gate() {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    held,
+    release: () => {
+      release();
+    },
+  };
+}
+
+describe('while a request is on its way', () => {
+  it('cannot close the delete dialog, and Back shows no ghost', async () => {
+    fakeBackend({ signedIn: true });
+    const { held, release } = gate();
+    server.use(
+      http.delete(`${API}/endpoints/:id`, async () => {
+        await held;
+        server.use(
+          http.get(`${API}/endpoints/:id`, () =>
+            apiError(404, 'Endpoint not found'),
+          ),
+        );
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router, user } = renderApp('/endpoints');
+    await user.click(await screen.findByRole('link', { name: endpoint.url }));
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete endpoint' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    const dialog = screen.getByRole('dialog');
+    if (!(dialog instanceof HTMLDialogElement)) throw new Error('No dialog');
+    dialog.close();
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute('open');
+    });
+
+    release();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/endpoints');
+    });
+    await router.navigate(detail);
+    expect(
+      await screen.findByText('This endpoint does not exist or was deleted.'),
+    ).toBeVisible();
+  });
+
+  it('keeps the rotate dialog and the page until the secret arrives', async () => {
+    fakeBackend({ signedIn: true });
+    const { held, release } = gate();
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, async () => {
+        await held;
+        return HttpResponse.json({ ...endpoint, secret: SECRET });
+      }),
+    );
+    const { router, user } = renderApp(detail);
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    const dialog = screen.getByRole('dialog');
+    if (!(dialog instanceof HTMLDialogElement)) throw new Error('No dialog');
+    dialog.close();
+    await router.navigate('/');
+    expect(router.state.location.pathname).toBe(detail);
+
+    release();
+    expect(
+      await screen.findByRole('dialog', { name: 'Signing secret' }),
+    ).toHaveTextContent(SECRET);
+  });
+
+  it('lets a failed request be left', async () => {
+    fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, () =>
+        apiError(429, 'Too many requests', { 'Retry-After': '20' }),
+      ),
+    );
+    const { router, user } = renderApp(detail);
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    expect(await screen.findByText(/Try again in 20s/)).toBeInTheDocument();
+    await router.navigate('/');
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('does not create twice', async () => {
+    fakeBackend({ signedIn: true });
+    const { held, release } = gate();
+    let posts = 0;
+    server.use(
+      http.post(`${API}/endpoints`, async () => {
+        posts += 1;
+        await held;
+        return HttpResponse.json(
+          { ...endpoint, secret: SECRET },
+          { status: 201 },
+        );
+      }),
+    );
+    const { user } = renderApp('/endpoints/new');
+    await user.type(await screen.findByLabelText('URL'), endpoint.url);
+    await user.type(screen.getByLabelText('Event types'), 'a.b');
+    const submit = screen.getByRole('button', { name: 'Create endpoint' });
+    await user.click(submit);
+    await user.click(submit);
+    release();
+
+    await screen.findByRole('dialog');
+    expect(posts).toBe(1);
+    await waitFor(() => {
+      expect(submit).toHaveTextContent('Create endpoint');
+    });
+    expect(submit).toBeDisabled();
+  });
+});
+
+describe('session and cache', () => {
+  it('still reveals the secret when the session had to be renewed', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints`, () =>
+        backend.state.signedIn
+          ? HttpResponse.json({ ...endpoint, secret: SECRET }, { status: 201 })
+          : backend.unauthorized(),
+      ),
+    );
+    const { user } = renderApp('/endpoints/new');
+    await user.type(await screen.findByLabelText('URL'), endpoint.url);
+    await user.type(screen.getByLabelText('Event types'), 'a.b');
+    backend.state.signedIn = false;
+    await user.click(screen.getByRole('button', { name: 'Create endpoint' }));
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(SECRET);
+    expect(backend.count('POST /auth/demo-session')).toBe(1);
+  });
+
+  it('removes the endpoint from the page on sign out', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp(detail);
+    await screen.findByRole('button', { name: 'Delete' });
+
+    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
+
+    await waitFor(() => {
+      expect(document.body).not.toHaveTextContent(endpoint.url);
+    });
+  });
+
+  it('reads the endpoint again after a rotation', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints/:id/rotate-secret`, () =>
+        HttpResponse.json({ ...endpoint, secret: SECRET }),
+      ),
+    );
+    const { user } = renderApp(detail);
+    await user.click(
+      await screen.findByRole('button', { name: 'Rotate secret' }),
+    );
+    const before = backend.count(`GET ${detail}`);
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+
+    await waitFor(() => {
+      expect(backend.count(`GET ${detail}`)).toBeGreaterThan(before);
+    });
+  });
+
+  it('reads the list again after a creation', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    server.use(
+      http.post(`${API}/endpoints`, () =>
+        HttpResponse.json({ ...endpoint, secret: SECRET }, { status: 201 }),
+      ),
+    );
+    const { user } = renderApp('/endpoints/new');
+    await user.type(await screen.findByLabelText('URL'), endpoint.url);
+    await user.type(screen.getByLabelText('Event types'), 'a.b');
+    await waitFor(() => {
+      expect(backend.count('GET /endpoints?')).toBe(1);
+    });
+    await user.click(screen.getByRole('button', { name: 'Create endpoint' }));
+
+    await waitFor(() => {
+      expect(backend.count('GET /endpoints?')).toBe(2);
+    });
+  });
+});
+
+describe('editing against a changing endpoint', () => {
+  it('does not turn a refetch into an edit', async () => {
+    fakeBackend({ signedIn: true });
+    const { read: cached, clients } = spyOnQueryClientWithAccess();
+    const bodies: unknown[] = [];
+    let current = endpoint;
+    server.use(
+      http.get(`${API}/endpoints/:id`, () => HttpResponse.json(current)),
+      http.patch(`${API}/endpoints/:id`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(current);
+      }),
+    );
+    const { user } = renderApp(`${detail}/edit`);
+    const description = await screen.findByLabelText('Description (optional)');
+    // Makes the cached copy stale, as time passing would.
+    await clients.at(-1)?.invalidateQueries({ refetchType: 'none' });
+
+    current = { ...endpoint, url: 'https://someone.else.example.com/' };
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => {
+      expect(cached()).toContain('someone.else');
+    });
+    await user.type(description, '!');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(bodies).toEqual([{ description: 'Order events!' }]);
+    });
+    focusManager.setFocused(undefined);
+  });
+
+  it('leaves an empty description alone', async () => {
+    fakeBackend({ signedIn: true });
+    let patches = 0;
+    server.use(
+      http.get(`${API}/endpoints/:id`, () =>
+        HttpResponse.json({ ...endpoint, description: '' }),
+      ),
+      http.patch(`${API}/endpoints/:id`, () => {
+        patches += 1;
+        return HttpResponse.json(endpoint);
+      }),
+    );
+    const { router, user } = renderApp(`${detail}/edit`);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Save changes' }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(detail);
+    });
+    expect(patches).toBe(0);
   });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render';
 import { API, apiError, fakeBackend, server } from '../../test/server';
 
@@ -70,6 +71,25 @@ describe('sending a test event', () => {
 
     expect(await screen.findByText(/200 Replayed/)).toBeVisible();
     expect(sent[0]?.key).toMatch(/^demo-[0-9a-f]{16}$/);
+  });
+
+  it('reads events and metrics again afterwards', async () => {
+    acceptEvents();
+    const backend = fakeBackend({ signedIn: true });
+    const { user, router } = renderApp('/');
+    await screen.findByText('order.created');
+    await router.navigate('/playground');
+    const read = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+
+    await user.click(await screen.findByRole('button', { name: 'Send event' }));
+
+    await screen.findByText(/202 Accepted/);
+    expect(read.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['protected', 'events'],
+      ['protected', 'metrics'],
+    ]);
+    expect(backend.count('POST /auth/demo-session')).toBe(0);
+    read.mockRestore();
   });
 
   it('says when nothing is subscribed', async () => {
