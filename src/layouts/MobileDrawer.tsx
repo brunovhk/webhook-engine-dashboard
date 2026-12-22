@@ -1,9 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { DESKTOP_QUERY } from './breakpoints';
 import { SidebarNav } from './SidebarNav';
-
-/** Matches Tailwind's `lg` breakpoint, where the fixed sidebar takes over. */
-const DESKTOP_QUERY = '(min-width: 64rem)';
 
 interface MobileDrawerProps {
   id: string;

@@ -6,8 +6,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { HealthIndicator } from './HealthIndicator';
+import { DESKTOP_QUERY } from './breakpoints';
 import { MobileDrawer } from './MobileDrawer';
 import { SidebarNav } from './SidebarNav';
 
@@ -18,16 +19,26 @@ interface AppShellProps {
 }
 
 export function AppShell({ liveDemoBadge }: AppShellProps) {
-  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const { key: locationKey } = useLocation();
+  // The history entry the drawer was opened on, or null while it is closed.
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  // Back/forward navigation must not leave the drawer covering another page.
+  if (openedAt !== null && openedAt !== locationKey) setOpenedAt(null);
+  const isDrawerOpen = openedAt !== null;
+  const mainRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   const closeDrawer = useCallback(() => {
-    setDrawerOpen(false);
+    setOpenedAt(null);
   }, []);
 
   // Restore focus after the page is no longer inert.
   useEffect(() => {
-    if (wasOpenRef.current && !isDrawerOpen) menuButtonRef.current?.focus();
+    if (wasOpenRef.current && !isDrawerOpen) {
+      // The menu button is hidden on desktop and cannot take focus there.
+      const isDesktop = window.matchMedia(DESKTOP_QUERY).matches;
+      (isDesktop ? mainRef : menuButtonRef).current?.focus();
+    }
     wasOpenRef.current = isDrawerOpen;
   }, [isDrawerOpen]);
 
@@ -46,7 +57,7 @@ export function AppShell({ liveDemoBadge }: AppShellProps) {
             aria-expanded={isDrawerOpen}
             aria-controls={isDrawerOpen ? DRAWER_ID : undefined}
             onClick={() => {
-              setDrawerOpen(true);
+              setOpenedAt(locationKey);
             }}
             className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
           >
@@ -59,7 +70,7 @@ export function AppShell({ liveDemoBadge }: AppShellProps) {
           </div>
         </header>
 
-        <main className="p-4 sm:p-6">
+        <main ref={mainRef} tabIndex={-1} className="p-4 outline-none sm:p-6">
           <Outlet />
         </main>
       </div>

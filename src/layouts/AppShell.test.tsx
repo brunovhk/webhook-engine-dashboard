@@ -53,8 +53,12 @@ describe('AppShell', () => {
     const { user } = renderApp();
     const open = screen.getByRole('button', { name: 'Open navigation' });
 
+    const page = screen.getByRole('main').parentElement;
+    expect(page).not.toHaveAttribute('inert');
+
     await user.click(open);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(page).toHaveAttribute('inert');
     expect(
       screen.getByRole('button', { name: 'Close navigation' }),
     ).toHaveFocus();
@@ -62,6 +66,7 @@ describe('AppShell', () => {
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(page).not.toHaveAttribute('inert');
     expect(open).toHaveFocus();
   });
 
@@ -78,17 +83,33 @@ describe('AppShell', () => {
   });
 
   it('closes the mobile drawer when the viewport reaches desktop width', async () => {
-    const desktop = new EventTarget();
-    vi.stubGlobal('matchMedia', () => desktop);
+    const desktop = Object.assign(new EventTarget(), { matches: false });
+    const matchMedia = vi.fn(() => desktop);
+    vi.stubGlobal('matchMedia', matchMedia);
     const { user } = renderApp();
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
+    expect(matchMedia).toHaveBeenCalledWith('(min-width: 64rem)');
 
     act(() => {
+      desktop.matches = true;
       desktop.dispatchEvent(
         Object.assign(new Event('change'), { matches: true }),
       );
     });
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('closes the mobile drawer on history navigation', async () => {
+    const { user, router } = renderApp();
+    await user.click(screen.getByRole('link', { name: 'Events' }));
+    await user.click(screen.getByRole('button', { name: 'Open navigation' }));
+
+    await act(() => router.navigate(-1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await act(() => router.navigate(1));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
