@@ -53,6 +53,7 @@ export function useEventInspection(id: string, page: number) {
       const { eventType, createdAt, status } = history.event;
       let deliveries: Delivery[] | null = null;
       let latestStatus = status;
+      let statusFailed = false;
       try {
         const list = await unwrap(
           client.GET('/events', {
@@ -74,13 +75,16 @@ export function useEventInspection(id: string, page: number) {
         }
       } catch (error) {
         if (signal.aborted) throw error;
-        // The attempts are still worth showing.
+        // The attempts are still worth showing; polling tries again.
+        statusFailed = true;
       }
       return {
         ...history,
         deliveries,
         status: latestStatus,
-        isSettled: !isUnfinished(status) && !isUnfinished(latestStatus),
+        statusFailed,
+        isSettled:
+          !statusFailed && !isUnfinished(status) && !isUnfinished(latestStatus),
       };
     },
     // Keeps the previous page of the same event while the next one loads.

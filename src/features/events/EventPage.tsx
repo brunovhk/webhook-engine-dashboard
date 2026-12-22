@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Link,
   useLocation,
@@ -26,12 +27,18 @@ type Inspection = NonNullable<ReturnType<typeof useEventInspection>['data']>;
 
 const listState = z.object({ search: z.string() });
 
-function Inspector({ data, page }: { data: Inspection; page: number }) {
+interface InspectorProps {
+  data: Inspection;
+  page: number;
+  replay: ReturnType<typeof useReplay>;
+  onRetry: () => void;
+}
+
+function Inspector({ data, page, replay, onRetry }: InspectorProps) {
   const [, setParams] = useSearchParams();
   const state = listState.safeParse(useLocation().state).data;
-  const replay = useReplay();
   const endpoints = useEndpointOptions().data?.data ?? [];
-  const { event, attempts, deliveries, status, meta } = data;
+  const { event, attempts, deliveries, status, statusFailed, meta } = data;
   const payload = JSON.stringify(event.payload, null, 2);
 
   const urlOf = (endpointId: string) =>
@@ -117,9 +124,12 @@ function Inspector({ data, page }: { data: Inspection; page: number }) {
             </p>
           )}
         </ReplayFeedback>
-        {deliveries === null && (
-          <p className="text-sm text-slate-600">
-            The status of each delivery is unavailable.
+        {(statusFailed || deliveries === null) && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            {deliveries === null
+              ? 'The status of each delivery is unavailable.'
+              : 'The statuses below may be out of date.'}
+            <Button onClick={onRetry}>Reload statuses</Button>
           </p>
         )}
         {deliveries?.length === 0 && (
@@ -162,6 +172,11 @@ function Inspector({ data, page }: { data: Inspection; page: number }) {
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
         <h3 className="font-semibold">Attempt timeline</h3>
+        {meta.page !== page && (
+          <p className="text-sm text-slate-600">
+            Showing page {meta.page}; page {page} has not loaded.
+          </p>
+        )}
         {attempts.length === 0 ? (
           <EmptyPage
             total={meta.total}
@@ -179,11 +194,32 @@ function Inspector({ data, page }: { data: Inspection; page: number }) {
   );
 }
 
+/**
+ * The last answer, completed with what an earlier one knew: a page or a status
+ * lookup that fails must not empty the screen.
+ */
+function useLastInspection(latest: Inspection | undefined) {
+  const [seen, setSeen] = useState<{ source: Inspection; view: Inspection }>();
+  if (latest && latest !== seen?.source) {
+    const known = seen?.view;
+    const view =
+      latest.deliveries === null && known?.deliveries
+        ? { ...latest, deliveries: known.deliveries, status: known.status }
+        : latest;
+    setSeen({ source: latest, view });
+  }
+  return seen?.view;
+}
+
 function LoadEvent({ id }: { id: string }) {
   const [params] = useSearchParams();
   const page = readPage(params);
   const query = useEventInspection(id, page);
   const error = useStickyError(query);
+  const data = useLastInspection(query.data);
+  // Here, so that the outcome outlives a failure to load.
+  const replay = useReplay();
+  const retry = () => void query.refetch();
 
   // 400 is the answer to an id that is not a UUID.
   if (error instanceof ApiError && [400, 404].includes(error.status)) {
@@ -194,15 +230,17 @@ function LoadEvent({ id }: { id: string }) {
       {error && (
         <ErrorState
           message={`Could not load the event. ${error.message}`}
-          onRetry={() => void query.refetch()}
+          onRetry={retry}
         />
       )}
-      {query.isPending && !error && (
+      {!data && !error && (
         <div role="status" aria-label="Loading event">
           <Skeleton className="h-64" />
         </div>
       )}
-      {query.data && <Inspector data={query.data} page={page} />}
+      {data && (
+        <Inspector data={data} page={page} replay={replay} onRetry={retry} />
+      )}
     </>
   );
 }
