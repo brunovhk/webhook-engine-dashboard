@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { components } from '../../core/api/schema.gen';
 
 export type EventStatus = components['schemas']['EventListItemDto']['status'];
@@ -18,8 +19,6 @@ export interface EventFilters {
   to?: string;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const isDate = (value: string) => !Number.isNaN(Date.parse(value));
 
 /** The filters of the URL that the backend accepts; the others are ignored. */
@@ -36,7 +35,7 @@ export function readFilters(params: URLSearchParams): EventFilters {
     ...(eventType &&
       eventType.length <= 128 &&
       !eventType.includes('\u0000') && { eventType }),
-    ...(UUID.test(endpointId) && { endpointId }),
+    ...(z.uuid().safeParse(endpointId).success && { endpointId }),
     ...(isDate(from) && !isReversed && { from }),
     ...(isDate(to) && !isReversed && { to }),
   };

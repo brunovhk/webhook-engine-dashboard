@@ -1,7 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { fromBound, toBound, toLocalInput } from '../../shared/lib/dates';
+import {
+  fromBound,
+  isDateInput,
+  toBound,
+  toLocalInput,
+} from '../../shared/lib/dates';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
 import { EndpointSelect } from '../endpoints/EndpointSelect';
@@ -12,8 +17,8 @@ const schema = z
     status: z.string(),
     eventType: z.string().trim().max(128, 'At most 128 characters'),
     endpointId: z.string(),
-    from: z.string(),
-    to: z.string(),
+    from: z.string().refine(isDateInput, 'Enter a valid date'),
+    to: z.string().refine(isDateInput, 'Enter a valid date'),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {
     path: ['to'],
@@ -92,7 +97,7 @@ export function EventFilterForm({
           />
         )}
       </Field>
-      <Field label="From">
+      <Field label="From" error={errors.from?.message}>
         {(props) => (
           <input type="datetime-local" {...props} {...register('from')} />
         )}

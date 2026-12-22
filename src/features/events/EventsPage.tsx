@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatDate } from '../../shared/lib/dates';
 import { readPage } from '../../shared/lib/page';
+import { isSameSearch } from '../../shared/lib/sameSearch';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { EventStatusBadge } from '../../shared/ui/EventStatusBadge';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -32,7 +33,12 @@ function EventStream({ live }: { live: boolean }) {
 
   return (
     <>
-      <EventFilterForm filters={filters} onApply={setParams} />
+      <EventFilterForm
+        filters={filters}
+        onApply={(next) => {
+          setParams(next, { replace: isSameSearch(params, next) });
+        }}
+      />
       {live && page > 1 && (
         <p className="text-sm text-slate-600">
           Live updates run on the first page only.

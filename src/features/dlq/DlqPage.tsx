@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { components } from '../../core/api/schema.gen';
 import { formatDate } from '../../shared/lib/dates';
 import { readPage } from '../../shared/lib/page';
+import { isSameSearch } from '../../shared/lib/sameSearch';
 import { useStickyError } from '../../shared/lib/useStickyError';
 import { Button } from '../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
@@ -134,7 +135,12 @@ function DeadLetters({ live }: { live: boolean }) {
 
   return (
     <>
-      <FilterForm filters={filters} onApply={setParams} />
+      <FilterForm
+        filters={filters}
+        onApply={(next) => {
+          setParams(next, { replace: isSameSearch(params, next) });
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-600">
           Deliveries that failed because their endpoint is disabled are not

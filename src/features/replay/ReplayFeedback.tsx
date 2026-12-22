@@ -64,8 +64,13 @@ export function ReplayFeedback({
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
+  // What was there on mount was already seen, for example in the dialog.
+  const seen = useRef(data ?? error);
+
   useEffect(() => {
-    if (data || error) ref.current?.focus();
+    const outcome = data ?? error;
+    if (outcome && outcome !== seen.current) ref.current?.focus();
+    seen.current = outcome;
   }, [data, error]);
 
   if (!data && !error) return null;

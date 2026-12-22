@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import type { components } from '../../core/api/schema.gen';
-import { fromBound, toBound } from '../../shared/lib/dates';
+import { fromBound, isDateInput, toBound } from '../../shared/lib/dates';
 import { Button } from '../../shared/ui/Button';
 import { Dialog } from '../../shared/ui/Dialog';
 import { Field } from '../../shared/ui/Field';
@@ -17,8 +17,8 @@ const schema = z
   .object({
     endpointId: z.string(),
     eventType: z.string().trim().max(128, 'At most 128 characters'),
-    from: z.string(),
-    to: z.string(),
+    from: z.string().refine(isDateInput, 'Enter a valid date'),
+    to: z.string().refine(isDateInput, 'Enter a valid date'),
     limit: z
       .string()
       .trim()
@@ -125,7 +125,7 @@ export function BatchReplayDialog({
           )}
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Deliveries created from">
+          <Field label="Deliveries created from" error={errors.from?.message}>
             {(props) => (
               <input type="datetime-local" {...props} {...register('from')} />
             )}

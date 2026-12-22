@@ -1,3 +1,7 @@
+/** An empty input, or one that can be turned into a date. */
+export const isDateInput = (value: string): boolean =>
+  value === '' || !Number.isNaN(new Date(value).getTime());
+
 export const formatDate = (iso: string): string =>
   new Date(iso).toLocaleString();
 

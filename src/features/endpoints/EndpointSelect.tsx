@@ -12,18 +12,24 @@ export function EndpointSelect({
   const endpoints = useEndpointOptions().data?.data ?? [];
   const isListed = endpoints.some(({ id }) => id === selected);
 
+  // One keyed list: the selected option survives the arrival of the others.
+  const options = endpoints.map(({ id, url }) => (
+    <option key={id} value={id}>
+      {url} ({id.slice(0, 8)})
+    </option>
+  ));
+  if (selected && !isListed) {
+    options.unshift(
+      <option key={selected} value={selected}>
+        Endpoint {selected.slice(0, 8)}
+      </option>,
+    );
+  }
+
   return (
-    // Remounted when the options arrive, so that the value is applied to them.
-    <select key={endpoints.length} {...props}>
+    <select {...props}>
       <option value="">All endpoints</option>
-      {selected && !isListed && (
-        <option value={selected}>Endpoint {selected.slice(0, 8)}</option>
-      )}
-      {endpoints.map((endpoint) => (
-        <option key={endpoint.id} value={endpoint.id}>
-          {endpoint.url} ({endpoint.id.slice(0, 8)})
-        </option>
-      ))}
+      {options}
     </select>
   );
 }
