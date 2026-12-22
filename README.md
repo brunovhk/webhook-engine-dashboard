@@ -4,8 +4,10 @@ Observability, management and replay dashboard for
 [Webhook Engine](https://github.com/brunovhk/webhook-engine) `v1.0.0`, built with
 React 19, Vite and TypeScript. **TypeScript strict mode, zero `any`.**
 
-The Overview page shows live delivery metrics and recent events through a demo
-cookie session. The other pages are still placeholders.
+It shows live delivery metrics and recent events, manages webhook endpoints and
+their signing secrets, sends test events and verifies signatures, all through a
+demo cookie session. The Events and Dead Letter Queue pages are still
+placeholders.
 
 ## Requirements
 
@@ -43,6 +45,27 @@ in browser storage.
 The header polls `GET /health` every 15 seconds. With **Live** on, events are
 refreshed every 5 seconds and metrics every 10, only while the tab is visible.
 
+## Endpoints
+
+Create, edit, delete and rotate the signing secret. In the live demo the backend
+only accepts its own sandbox receivers, so the form offers them as presets; the
+seeded endpoints are read-only.
+
+A `whsec_...` secret is shown **once**, when an endpoint is created or rotated.
+It is held by the open dialog only: it never enters the query cache or browser
+storage. Leaving is guarded from the moment it is requested. Signing out while
+that request is still running loses the secret, and rotating issues a new one.
+
+## Playground
+
+- **Send a test event** and see whether it was accepted (`202`), replayed for a
+  repeated `Idempotency-Key` (`200`) or in conflict with it (`409`).
+- **Verify a signature** with Web Crypto, entirely in the browser (HTTPS or
+  localhost). It reports the HMAC match and the 300 s timestamp tolerance
+  separately.
+- **Copy the verification snippet** for a Node.js consumer. It is the one from
+  the backend README, and the tests run it.
+
 ## Same-origin proxy
 
 The backend authenticates browsers with a `SameSite=Lax` cookie, so the
@@ -72,9 +95,10 @@ OPENAPI_URL=http://localhost:3100/docs-json npm run api:generate
 npm run api:types
 ```
 
-A few fields are declared as untyped objects by the backend's Swagger metadata.
-`scripts/openapi-overrides.mjs` corrects them during generation and fails on any
-new one.
+The backend's Swagger metadata declares a few fields as untyped objects, and
+`POST /events` with a second, required idempotency header.
+`scripts/openapi-overrides.mjs` corrects both during generation, and fails on
+any new untyped object.
 
 ## Scripts
 

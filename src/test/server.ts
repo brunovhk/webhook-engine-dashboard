@@ -1,10 +1,26 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { eventList, healthy, metrics } from './fixtures';
+import {
+  endpoint,
+  eventList,
+  healthy,
+  metrics,
+  protectedEndpoint,
+} from './fixtures';
 
 export const API = 'http://localhost:5173/api';
 
 export const server = setupServer();
+
+export const apiError = (
+  status: number,
+  message: string | string[],
+  headers?: Record<string, string>,
+) =>
+  HttpResponse.json(
+    { statusCode: status, message, error: 'Error' },
+    { status, headers },
+  );
 
 interface FakeBackendOptions {
   /** Whether the browser already holds a valid session cookie. */
@@ -55,6 +71,27 @@ export function fakeBackend({ signedIn = false }: FakeBackendOptions = {}) {
     http.get(`${API}/events`, ({ request }) => {
       record(request);
       return state.signedIn ? HttpResponse.json(eventList) : unauthorized();
+    }),
+  );
+
+  const endpoints = [endpoint, protectedEndpoint];
+  server.use(
+    http.get(`${API}/endpoints`, ({ request }) => {
+      record(request);
+      return state.signedIn
+        ? HttpResponse.json({
+            data: endpoints,
+            meta: { page: 1, limit: 20, total: 2, totalPages: 1 },
+          })
+        : unauthorized();
+    }),
+    http.get(`${API}/endpoints/:id`, ({ request, params }) => {
+      record(request);
+      if (!state.signedIn) return unauthorized();
+      const found = endpoints.find(({ id }) => id === params.id);
+      return found
+        ? HttpResponse.json(found)
+        : apiError(404, 'Endpoint not found');
     }),
   );
 

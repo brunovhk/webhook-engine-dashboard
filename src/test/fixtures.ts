@@ -38,6 +38,32 @@ export const emptyMetrics: Schemas['MetricsSummaryDto'] = {
   averageLatencyMs: null,
 };
 
+export const endpoint: Schemas['EndpointResponseDto'] = {
+  id: '7b0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d11',
+  url: 'https://hooks.example.com/orders',
+  description: 'Order events',
+  eventTypes: ['order.created'],
+  isActive: true,
+  isProtectedDemo: false,
+  timeoutMs: 10000,
+  rateLimitMax: 100,
+  rateLimitWindowMs: 60000,
+  previousSecretExpiresAt: null,
+  createdAt: '2026-01-15T10:00:00.000Z',
+  updatedAt: '2026-01-15T10:00:00.000Z',
+};
+
+export const protectedEndpoint: Schemas['EndpointResponseDto'] = {
+  ...endpoint,
+  id: '2d0c5c3e-4a1f-4f57-9f3a-2f0b7c9a1d22',
+  url: 'http://sandbox.internal:4000/sandbox/receiver/ok',
+  description: null,
+  eventTypes: ['*'],
+  isProtectedDemo: true,
+  rateLimitMax: null,
+  rateLimitWindowMs: null,
+};
+
 export const eventList: Schemas['EventListResponseDto'] = {
   data: [
     {

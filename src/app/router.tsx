@@ -1,6 +1,9 @@
 import type { RouteObject } from 'react-router-dom';
 import { DlqPage } from '../features/dlq/DlqPage';
+import { EditEndpointPage } from '../features/endpoints/EditEndpointPage';
+import { EndpointDetailPage } from '../features/endpoints/EndpointDetailPage';
 import { EndpointsPage } from '../features/endpoints/EndpointsPage';
+import { NewEndpointPage } from '../features/endpoints/NewEndpointPage';
 import { EventsPage } from '../features/events/EventsPage';
 import { HealthBanner } from '../features/health/HealthBanner';
 import { HealthIndicator } from '../features/health/HealthIndicator';
@@ -31,6 +34,9 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <OverviewPage /> },
       { path: 'endpoints', element: <EndpointsPage /> },
+      { path: 'endpoints/new', element: <NewEndpointPage /> },
+      { path: 'endpoints/:id', element: <EndpointDetailPage /> },
+      { path: 'endpoints/:id/edit', element: <EditEndpointPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'dlq', element: <DlqPage /> },
       { path: 'playground', element: <PlaygroundPage /> },

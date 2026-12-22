@@ -26,10 +26,21 @@ const isBareObject = (schema) =>
     (key) => key in schema,
   );
 
+// Nest derives a second, required header from the handler's
+// `@Headers('idempotency-key')`, next to the documented optional one.
+function dropDerivedIdempotencyHeader(document) {
+  const post = document.paths?.['/events']?.post;
+  if (!post?.parameters) return;
+  post.parameters = post.parameters.filter(
+    (parameter) => parameter.name !== 'idempotency-key',
+  );
+}
+
 /** Returns a fixed copy, failing on any bare object without a known override. */
 export function applyOverrides(document) {
   const copy = structuredClone(document);
   const schemas = copy.components?.schemas ?? {};
+  dropDerivedIdempotencyHeader(copy);
 
   for (const [name, schema] of Object.entries(schemas)) {
     for (const [field, property] of Object.entries(schema.properties ?? {})) {

@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { components } from './schema.gen';
+import type { components, operations } from './schema.gen';
 
 type Schemas = components['schemas'];
 
@@ -15,5 +15,12 @@ describe('generated schema', () => {
     expectTypeOf<Schemas['CreateEventDto']['payload']>().toEqualTypeOf<
       Record<string, unknown>
     >();
+  });
+
+  it('keeps the idempotency key optional', () => {
+    type Header = operations['EventsController_create']['parameters']['header'];
+    expectTypeOf<NonNullable<Header>>().toEqualTypeOf<{
+      'Idempotency-Key'?: string;
+    }>();
   });
 });
