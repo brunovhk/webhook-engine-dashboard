@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { SessionStatus } from '../../core/http/session-manager';
@@ -7,8 +7,8 @@ import { Button } from '../../shared/ui/Button';
 import { describeSession } from './describe';
 
 const LABELS: Record<SessionStatus, string> = {
-  unknown: 'Live demo',
-  active: 'Live demo',
+  unknown: 'Demo session',
+  active: 'Demo session',
   'signing-out': 'Signing out',
   'signed-out': 'Signed out',
   unavailable: 'Demo disabled',
@@ -65,15 +65,19 @@ export function SessionMenu() {
         onClick={() => {
           setOpenedAt(isOpen ? null : locationKey);
         }}
-        className="flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-indigo-700 hover:bg-indigo-100"
+        className="flex items-center gap-2 rounded-full border border-ink-700 bg-ink-800 py-1 pr-2.5 pl-1 text-sm font-medium whitespace-nowrap text-white hover:border-signal"
       >
-        {LABELS[state.status]}
-        <ChevronDown aria-hidden="true" className="size-3" />
+        <span className="flex size-6 items-center justify-center rounded-full bg-signal text-ink-950">
+          <UserRound aria-hidden="true" className="size-4" />
+        </span>
+        <span className="max-sm:sr-only">{LABELS[state.status]}</span>
+        <ChevronDown aria-hidden="true" className="size-4 text-ink-300" />
       </button>
       {isOpen && (
         <div
           id={panelId}
-          className="absolute right-0 z-40 mt-2 w-60 space-y-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg"
+          // Light, so its focus ring is the one for light surfaces.
+          className="absolute right-0 z-40 mt-2 w-64 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl [&_:focus-visible]:outline-brand-600"
         >
           <p className="text-sm text-slate-700">{describeSession(state)}</p>
           <Button

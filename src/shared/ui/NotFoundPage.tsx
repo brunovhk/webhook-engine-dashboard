@@ -8,7 +8,7 @@ export function NotFoundPage() {
         title="Page not found"
         description="This address does not match any dashboard page."
       />
-      <Link to="/" className="mt-4 inline-block text-indigo-700 underline">
+      <Link to="/" className="mt-4 inline-block link">
         Back to Overview
       </Link>
     </>

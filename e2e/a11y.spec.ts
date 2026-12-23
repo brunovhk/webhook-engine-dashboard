@@ -71,7 +71,7 @@ test('has accessible dialogs, menus and detail pages', async ({
   await audit(page);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Live demo' }).click();
+  await page.getByRole('button', { name: 'Demo session' }).click();
   await audit(page);
 
   await page.goto(`/events/${eventId}`);

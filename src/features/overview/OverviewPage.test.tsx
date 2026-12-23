@@ -1,8 +1,8 @@
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyMetrics, eventList } from '../../test/fixtures';
+import { emptyMetrics, eventList, metrics } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, fakeBackend, server, signOut } from '../../test/server';
 import { EVENTS_INTERVAL_MS, METRICS_INTERVAL_MS } from './queries';
@@ -216,6 +216,99 @@ describe('Overview', () => {
     });
   });
 
+  it('says when a refresh finished, even if nothing changed', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(await screen.findByText(/^Updated at /)).toBeInTheDocument();
+    expect(backend.count('GET /metrics/summary')).toBe(2);
+  });
+
+  it('does not claim an update when the refresh failed', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    server.use(
+      http.get(`${API}/metrics/summary`, () =>
+        errorBody(500, 'Unexpected failure'),
+      ),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(
+      await screen.findByText('Could not refresh.', undefined, {
+        timeout: 4000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Updated at /)).not.toBeInTheDocument();
+    // The old numbers stay on screen.
+    expect(await kpi('Total deliveries')).toHaveTextContent('1,234');
+  });
+
+  it('does not claim an update while offline', async () => {
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'Refresh' }));
+      expect(await screen.findByText('Could not refresh.')).toBeInTheDocument();
+    } finally {
+      // Kept by the library between tests.
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+    }
+  });
+
+  it('takes the refresh message down after a while', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await screen.findByText(/^Updated at /);
+
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+
+    expect(screen.queryByText(/^Updated at /)).not.toBeInTheDocument();
+  });
+
+  it('leads from the dead letter count to the queue', async () => {
+    fakeBackend({ signedIn: true });
+    renderApp();
+
+    expect(
+      await screen.findByRole('link', { name: 'Review dead letters' }),
+    ).toHaveAttribute('href', '/dlq');
+  });
+
+  it('ignores a second click while refreshing', async () => {
+    const backend = fakeBackend({ signedIn: true });
+    const { user } = renderApp();
+    await kpi('Total deliveries');
+    server.use(
+      http.get(`${API}/metrics/summary`, async () => {
+        backend.calls.push('slow metrics');
+        await delay(200);
+        return HttpResponse.json(metrics);
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Refreshing…' }));
+
+    expect(await screen.findByText(/^Updated at /)).toBeInTheDocument();
+    expect(backend.count('slow metrics')).toBe(1);
+  });
+
   it('polls only while live and visible', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const backend = fakeBackend({ signedIn: true });
@@ -290,7 +383,7 @@ describe('Overview', () => {
     const { user } = renderApp();
     await kpi('Total deliveries');
     await screen.findByText('order.created');
-    const badge = screen.getByRole('button', { name: 'Live demo' });
+    const badge = screen.getByRole('button', { name: 'Demo session' });
 
     await signOut(user);
     const before = backend.calls.filter((call) => !call.includes('health'));

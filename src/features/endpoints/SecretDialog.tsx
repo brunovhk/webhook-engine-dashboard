@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Button } from '../../shared/ui/Button';
 import { CopyButton } from '../../shared/ui/CopyButton';
 import { Dialog } from '../../shared/ui/Dialog';
@@ -19,7 +20,9 @@ export function SecretDialog({ secret, onDone }: SecretDialogProps) {
       </code>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <CopyButton text={secret} label="Copy secret" />
-        <Button onClick={onDone}>I have saved it</Button>
+        <Button variant="primary" onClick={onDone}>
+          <Check aria-hidden="true" />I have saved it
+        </Button>
       </div>
     </Dialog>
   );

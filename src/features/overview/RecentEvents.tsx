@@ -15,11 +15,11 @@ export function RecentEvents({ events }: { events: readonly Event[] }) {
           <div className="mr-auto min-w-0">
             <Link
               to={`/events/${event.id}`}
-              className="block truncate text-sm font-medium text-indigo-700 underline"
+              className="block truncate font-mono text-sm link"
             >
               {event.eventType}
             </Link>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               <time dateTime={event.createdAt}>
                 {new Date(event.createdAt).toLocaleString()}
               </time>

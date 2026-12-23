@@ -86,6 +86,16 @@ export function fakeBackend({
       record(request);
       return state.signedIn ? HttpResponse.json(eventList) : unauthorized();
     }),
+    // Walking through every page reaches the queue; its tests bring their own.
+    http.get(`${API}/dlq`, ({ request }) => {
+      record(request);
+      return state.signedIn
+        ? HttpResponse.json({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+          })
+        : unauthorized();
+    }),
   );
 
   const endpoints = [endpoint, protectedEndpoint];
@@ -124,7 +134,7 @@ export function fakeBackend({
 export async function signOut(user: UserEvent) {
   // The badge names the state the session is in.
   await user.click(
-    screen.getByRole('button', { name: /^(Live demo|Session error)$/ }),
+    screen.getByRole('button', { name: /^(Demo session|Session error)$/ }),
   );
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
 }

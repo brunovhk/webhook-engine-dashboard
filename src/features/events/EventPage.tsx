@@ -1,3 +1,6 @@
+import { RefreshCw, RotateCcw } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useRef, useState } from 'react';
 import {
   Link,
@@ -79,9 +82,9 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
           </span>
         )}
       </div>
-      <p className="font-mono text-xs break-all text-slate-500">{event.id}</p>
+      <p className="font-mono text-xs break-all text-slate-600">{event.id}</p>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Payload</h3>
           <CopyButton text={payload} label="Copy payload" />
@@ -94,7 +97,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
         </pre>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 ref={heading} tabIndex={-1} className="font-semibold">
             Deliveries
@@ -106,6 +109,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
                 send();
               }}
             >
+              <RotateCcw aria-hidden="true" />
               {replay.isBusy ? 'Replaying…' : 'Replay all failed'}
             </Button>
           )}
@@ -145,6 +149,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
                 onRetry();
               }}
             >
+              <RefreshCw aria-hidden="true" />
               Reload statuses
             </Button>
           </p>
@@ -161,7 +166,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
               >
                 <Link
                   to={`/endpoints/${delivery.endpointId}`}
-                  className="mr-auto min-w-0 break-all text-indigo-700 underline"
+                  className="mr-auto min-w-0 link break-all"
                 >
                   {urlOf(delivery.endpointId)}
                 </Link>
@@ -178,6 +183,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
                       send(delivery.endpointId);
                     }}
                   >
+                    <RotateCcw aria-hidden="true" />
                     Replay
                   </Button>
                 )}
@@ -187,7 +193,7 @@ function Inspector({ data, page, replay, onRetry }: InspectorProps) {
         )}
       </section>
 
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
         <h3 className="font-semibold">Attempt timeline</h3>
         {meta.page !== page && (
           <p className="text-sm text-slate-600">
@@ -270,15 +276,15 @@ export function EventPage() {
   return (
     <div className="space-y-4">
       <title>Event · Webhook Engine</title>
-      <div className="flex items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Event</h1>
+      <PageHeader title="Event">
         <Link
           to={{ pathname: '/events', search }}
-          className="text-sm underline"
+          className="inline-flex items-center gap-1 text-sm link"
         >
+          <ArrowLeft aria-hidden="true" className="size-4" />
           All events
         </Link>
-      </div>
+      </PageHeader>
       <LoadEvent key={id} id={id} />
     </div>
   );

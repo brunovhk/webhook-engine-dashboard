@@ -1,3 +1,6 @@
+import { Funnel, ListRestart, RotateCcw, X } from 'lucide-react';
+import { DataTable } from '../../shared/ui/DataTable';
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -85,13 +88,17 @@ function FilterForm({
         {(props) => <input {...props} {...register('eventType')} />}
       </Field>
       <div className="flex items-end gap-2">
-        <Button type="submit">Apply filters</Button>
+        <Button type="submit">
+          <Funnel aria-hidden="true" />
+          Apply filters
+        </Button>
         <Button
           onClick={() => {
             reset({ endpointId: '', eventType: '' });
             onApply({});
           }}
         >
+          <X aria-hidden="true" />
           Clear
         </Button>
       </div>
@@ -154,6 +161,7 @@ function DeadLetters({ live }: { live: boolean }) {
             setBatchOpen(true);
           }}
         >
+          <ListRestart aria-hidden="true" />
           Batch replay
         </Button>
       </div>
@@ -187,74 +195,52 @@ function DeadLetters({ live }: { live: boolean }) {
         />
       )}
       {data && data.data.length > 0 && (
-        <div
-          aria-busy={query.isPlaceholderData}
-          className="overflow-x-auto rounded-lg border border-slate-200 bg-white aria-busy:opacity-60"
+        <DataTable
+          caption="Dead-lettered deliveries"
+          columns={COLUMNS}
+          busy={query.isPlaceholderData}
         >
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Dead-lettered deliveries</caption>
-            <thead className="border-b border-slate-200 text-slate-600">
-              <tr>
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="px-3 py-2 font-medium"
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.data.map((letter) => (
-                <tr key={letter.deliveryId}>
-                  <th scope="row" className="px-3 py-2 font-normal">
-                    <Link
-                      to={`/events/${letter.eventId}`}
-                      className="text-indigo-700 underline"
-                    >
-                      {letter.eventType}
-                    </Link>
-                    <span className="block font-mono text-xs text-slate-500">
-                      {letter.eventId.slice(0, 8)}
-                    </span>
-                  </th>
-                  <td className="min-w-48 px-3 py-2 break-all">
-                    {letter.endpointUrl}
-                  </td>
-                  <td className="px-3 py-2">{letter.attemptCount}</td>
-                  <td className="px-3 py-2">
-                    {letter.failureReason ?? 'Unknown'}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {lastAttempt(letter)}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <time dateTime={letter.deadLetteredAt}>
-                      {formatDate(letter.deadLetteredAt)}
-                    </time>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Button
-                      aria-disabled={replay.isBusy}
-                      aria-label={`Replay ${letter.eventType} ${letter.eventId.slice(0, 8)} to ${letter.endpointUrl}`}
-                      onClick={() => {
-                        replay.mutate({
-                          kind: 'event',
-                          eventId: letter.eventId,
-                          endpointId: letter.endpointId,
-                        });
-                      }}
-                    >
-                      Replay
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          {data.data.map((letter) => (
+            <tr key={letter.deliveryId}>
+              <th scope="row" className="font-normal">
+                <Link
+                  to={`/events/${letter.eventId}`}
+                  className="font-mono link"
+                >
+                  {letter.eventType}
+                </Link>
+                <span className="block font-mono text-xs text-slate-600">
+                  {letter.eventId.slice(0, 8)}
+                </span>
+              </th>
+              <td className="min-w-48 break-all">{letter.endpointUrl}</td>
+              <td>{letter.attemptCount}</td>
+              <td>{letter.failureReason ?? 'Unknown'}</td>
+              <td className="whitespace-nowrap">{lastAttempt(letter)}</td>
+              <td className="whitespace-nowrap">
+                <time dateTime={letter.deadLetteredAt}>
+                  {formatDate(letter.deadLetteredAt)}
+                </time>
+              </td>
+              <td>
+                <Button
+                  aria-disabled={replay.isBusy}
+                  aria-label={`Replay ${letter.eventType} ${letter.eventId.slice(0, 8)} to ${letter.endpointUrl}`}
+                  onClick={() => {
+                    replay.mutate({
+                      kind: 'event',
+                      eventId: letter.eventId,
+                      endpointId: letter.endpointId,
+                    });
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  Replay
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
       )}
       {data && (
         <Pagination
@@ -287,10 +273,9 @@ export function DlqPage() {
   return (
     <div className="space-y-4">
       <title>Dead Letter Queue · Webhook Engine</title>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">DLQ</h1>
+      <PageHeader title="DLQ" description="Deliveries that ran out of retries.">
         <LiveToggle live={live} onChange={setLive} />
-      </div>
+      </PageHeader>
       <DeadLetters live={live} />
     </div>
   );

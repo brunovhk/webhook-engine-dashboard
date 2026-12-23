@@ -1,3 +1,4 @@
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EndpointFields } from './EndpointFields';
@@ -48,7 +49,10 @@ export function NewEndpointPage() {
   return (
     <div className="space-y-4">
       <title>New endpoint · Webhook Engine</title>
-      <h1 className="text-2xl font-semibold tracking-tight">New endpoint</h1>
+      <PageHeader
+        title="New endpoint"
+        description="The signing secret is shown once, right after creating it."
+      />
       <CreateEndpoint />
     </div>
   );

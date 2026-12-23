@@ -27,7 +27,7 @@ export function AttemptTimeline({
             {attempt.latencyMs !== null && <span>{attempt.latencyMs} ms</span>}
           </p>
           <p className="break-all text-slate-600">{attempt.endpointUrl}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Started {formatDate(attempt.startedAt)}
             {attempt.completedAt &&
               ` · completed ${formatDate(attempt.completedAt)}`}
@@ -41,7 +41,7 @@ export function AttemptTimeline({
               <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-slate-100 p-2 text-xs break-all whitespace-pre-wrap">
                 {attempt.responseBodySnippet}
               </pre>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Only the first 2 KB of a response are kept.
               </p>
             </details>

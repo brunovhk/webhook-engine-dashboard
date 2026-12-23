@@ -206,7 +206,7 @@ describe('entrance', () => {
   it('closes the header menu on Escape, returning focus', async () => {
     fakeBackend({ signedIn: true });
     const { user } = await renderSignedIn();
-    const badge = screen.getByRole('button', { name: 'Live demo' });
+    const badge = screen.getByRole('button', { name: 'Demo session' });
 
     await user.click(badge);
     expect(badge).toHaveAttribute('aria-expanded', 'true');

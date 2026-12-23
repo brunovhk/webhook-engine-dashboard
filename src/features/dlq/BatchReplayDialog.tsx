@@ -1,3 +1,4 @@
+import { ListRestart } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -154,7 +155,8 @@ export function BatchReplayDialog({
         <ReplayFeedback data={data} error={error} isBatch />
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Close</Button>
-          <Button type="submit" aria-disabled={isPending}>
+          <Button type="submit" variant="primary" aria-disabled={isPending}>
+            <ListRestart aria-hidden="true" />
             {isPending
               ? 'Replaying…'
               : hasMore

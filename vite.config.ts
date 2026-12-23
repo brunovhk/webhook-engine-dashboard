@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     build: {
+      // An inlined font or image would be a `data:` URL, which the
+      // Content-Security-Policy refuses for fonts.
+      assetsInlineLimit: 0,
       rolldownOptions: {
         output: {
           // React and the router change rarely, so browsers keep this chunk

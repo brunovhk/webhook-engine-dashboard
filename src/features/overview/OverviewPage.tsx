@@ -1,11 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { ChartBar, Radio } from 'lucide-react';
+import { RefreshButton } from './RefreshButton';
+import { lazy, Suspense, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PROTECTED_KEY } from '../../core/query/api-context';
 import { useStickyError } from '../../shared/lib/useStickyError';
-import { Button } from '../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../shared/ui/feedback';
 import { LiveToggle } from '../../shared/ui/LiveToggle';
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { Panel } from '../../shared/ui/Panel';
 import { KpiCards } from './KpiCards';
 import { useMetrics, useRecentEvents } from './queries';
 import { RecentEvents } from './RecentEvents';
@@ -16,15 +17,6 @@ import { TimeWindowSelector } from './TimeWindowSelector';
 const StatusChart = lazy(async () => ({
   default: (await import('./StatusChart')).StatusChart,
 }));
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 text-base font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function OverviewData({ live }: { live: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -58,13 +50,13 @@ function OverviewData({ live }: { live: boolean }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {metrics.data && (
-          <Panel title="Delivery status">
+          <Panel title="Delivery status" icon={ChartBar}>
             <Suspense fallback={<Skeleton className="h-56" />}>
               <StatusChart counts={metrics.data.deliveries} />
             </Suspense>
           </Panel>
         )}
-        <Panel title="Recent events">
+        <Panel title="Recent events" icon={Radio}>
           {eventsError && (
             <ErrorState
               message={`Could not load events. ${eventsError.message}`}
@@ -85,27 +77,17 @@ function OverviewData({ live }: { live: boolean }) {
 
 export function OverviewPage() {
   const [live, setLive] = useState(true);
-  const queryClient = useQueryClient();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <title>Overview · Webhook Engine</title>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">
-          Overview
-        </h1>
+      <PageHeader
+        title="Overview"
+        description="Deliveries in the chosen window."
+      >
         <LiveToggle live={live} onChange={setLive} />
-        <Button
-          onClick={() =>
-            void queryClient.refetchQueries({
-              queryKey: [PROTECTED_KEY],
-              type: 'active',
-            })
-          }
-        >
-          Refresh
-        </Button>
-      </div>
+        <RefreshButton />
+      </PageHeader>
 
       <OverviewData live={live} />
     </div>

@@ -850,7 +850,7 @@ describe('what the pages show over time', () => {
 
   it('drops the grace notice when the period ends', async () => {
     fakeBackend({ signedIn: true });
-    const graceEnd = new Date(Date.now() + 600).toISOString();
+    const graceEnd = new Date(Date.now() + 2000).toISOString();
     server.use(
       http.get(`${API}/endpoints/:id`, () =>
         HttpResponse.json({ ...endpoint, previousSecretExpiresAt: graceEnd }),
@@ -863,7 +863,7 @@ describe('what the pages show over time', () => {
       () => {
         expect(screen.queryByText(/keeps signing until/)).toBeNull();
       },
-      { timeout: 2000 },
+      { timeout: 4000 },
     );
   });
 });

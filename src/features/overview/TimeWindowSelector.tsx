@@ -1,3 +1,4 @@
+import { CalendarRange } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -49,7 +50,11 @@ export function TimeWindowSelector({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <div role="group" aria-label="Time window" className="flex gap-2">
+      <div
+        role="group"
+        aria-label="Time window"
+        className="flex flex-wrap gap-2"
+      >
         {PRESET_KEYS.map((preset) => (
           <Button
             key={preset}
@@ -68,6 +73,7 @@ export function TimeWindowSelector({ value, onChange }: Props) {
             setDrafting(true);
           }}
         >
+          <CalendarRange aria-hidden="true" />
           Custom
         </Button>
       </div>

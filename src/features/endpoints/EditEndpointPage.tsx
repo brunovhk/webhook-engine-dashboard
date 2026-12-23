@@ -1,3 +1,4 @@
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { components } from '../../core/api/schema.gen';
@@ -20,7 +21,7 @@ function EditEndpoint({ endpoint }: { endpoint: Endpoint }) {
     return (
       <p className="text-sm text-slate-600">
         This demo endpoint is read-only.{' '}
-        <Link to={detail} className="underline">
+        <Link to={detail} className="link">
           Back to the endpoint
         </Link>
       </p>
@@ -51,7 +52,7 @@ export function EditEndpointPage() {
   return (
     <div className="space-y-4">
       <title>Edit endpoint · Webhook Engine</title>
-      <h1 className="text-2xl font-semibold tracking-tight">Edit endpoint</h1>
+      <PageHeader title="Edit endpoint" />
       <LoadEndpoint key={id} id={id} fresh>
         {(endpoint) => <EditEndpoint key={endpoint.id} endpoint={endpoint} />}
       </LoadEndpoint>

@@ -1,3 +1,6 @@
+import { KeyRound, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { components } from '../../core/api/schema.gen';
@@ -56,7 +59,7 @@ function Details({ endpoint }: { endpoint: Endpoint }) {
           <time dateTime={graceEnd}>{date(graceEnd)}</time>.
         </p>
       )}
-      <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4">
+      <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-5">
         {rows.map(([label, value]) => (
           <div key={label} className="grid gap-1 py-2.5 sm:grid-cols-4">
             <dt className="text-sm text-slate-600">{label}</dt>
@@ -96,6 +99,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
         <Button
           {...guarded(() => void navigate(`/endpoints/${endpoint.id}/edit`))}
         >
+          <Pencil aria-hidden="true" />
           Edit
         </Button>
         <Button
@@ -104,6 +108,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
             setDialog('rotate');
           })}
         >
+          <KeyRound aria-hidden="true" />
           Rotate secret
         </Button>
         <Button
@@ -113,6 +118,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
             setDialog('delete');
           })}
         >
+          <Trash2 aria-hidden="true" />
           Delete
         </Button>
       </div>
@@ -160,7 +166,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
               Cancel
             </Button>
             <Button
-              className="text-red-700"
+              variant="danger"
               aria-disabled={remove.isPending}
               onClick={() => {
                 if (remove.isPending) return;
@@ -173,6 +179,7 @@ function Actions({ endpoint }: { endpoint: Endpoint }) {
                 });
               }}
             >
+              <Trash2 aria-hidden="true" />
               {remove.isPending ? 'Deleting…' : 'Delete endpoint'}
             </Button>
           </div>
@@ -197,14 +204,15 @@ export function EndpointDetailPage() {
   return (
     <div className="space-y-4">
       <title>Endpoint · Webhook Engine</title>
-      <div className="flex items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">
-          Endpoint
-        </h1>
-        <Link to="/endpoints" className="text-sm underline">
+      <PageHeader title="Endpoint">
+        <Link
+          to="/endpoints"
+          className="inline-flex items-center gap-1 text-sm link"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
           All endpoints
         </Link>
-      </div>
+      </PageHeader>
       <LoadEndpoint id={id}>
         {(endpoint) => (
           <div key={endpoint.id} className="space-y-4">

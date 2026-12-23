@@ -1,7 +1,7 @@
 import { enter, expect, test } from './fixtures';
 
 const signOut = async (page: import('@playwright/test').Page) => {
-  await page.getByRole('button', { name: 'Live demo' }).click();
+  await page.getByRole('button', { name: 'Demo session' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
 };
 
@@ -60,4 +60,29 @@ test('renews an expired session, but asks again after a reload', async ({
   await context.clearCookies();
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test('rings the focused control only, and where it can be seen', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  // The dots of the event path follow one another.
+  const delays = await page
+    .getByRole('list', { name: 'How an event is delivered' })
+    .locator('span[style]')
+    .evaluateAll((dots) =>
+      dots.map((dot) => getComputedStyle(dot).animationDelay),
+    );
+  expect(delays).toEqual(['0s', '0.8s', '1.6s']);
+
+  await page.getByRole('button', { name: 'Enter live demo' }).press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page.getByRole('main')).toHaveCSS('outline-style', 'none');
+
+  await page.getByRole('button', { name: 'Demo session' }).press('Enter');
+  await page.keyboard.press('Tab');
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+  await expect(signOut).toBeFocused();
+  // The darker teal: the light one is too faint on white.
+  await expect(signOut).toHaveCSS('outline-color', 'rgb(15, 118, 110)');
 });

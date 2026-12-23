@@ -23,7 +23,9 @@ export async function kpi(page: Page, label: string): Promise<number> {
 export async function enter(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
   await page.getByRole('button', { name: 'Enter live demo' }).click();
-  await expect(page.getByRole('button', { name: 'Live demo' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Demo session' }),
+  ).toBeVisible();
 }
 
 /** Follows a link of the main navigation, behind a button on small screens. */
